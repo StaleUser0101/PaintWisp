@@ -1,0 +1,12 @@
+/APPLICATION_STANDARDS.md
+/DEVELOPMENT_WORKFLOW.md
+/AGENTS.md
+/PROJECT_REQUIREMENTS.md
+/PROJECT_STATUS.md
+/RELEASE_CHECKLIST.md
+/.local/
+/dist/
+.venv/
+__pycache__/
+*.pyc
+.env
