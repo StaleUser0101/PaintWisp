@@ -1,5 +1,5 @@
 from PySide6.QtCore import QEvent, QPointF, QRectF, QSizeF, Qt, Signal
-from PySide6.QtGui import QPainter, QEventPoint
+from PySide6.QtGui import QEventPoint, QPainter
 from PySide6.QtWidgets import QWidget
 
 
@@ -10,7 +10,7 @@ class Canvas(QWidget):
     def __init__(self, drawing):
         super().__init__()
         self.drawing = drawing
-        self.zoom = 1.
+        self.zoom = 1.0
         self.pan = QPointF()
         self.previous = None
         self.touch_id = None
@@ -20,14 +20,16 @@ class Canvas(QWidget):
 
     def target(self):
         size = QSizeF(self.drawing.image.size())
-        size.scale(max(1, self.width()-32), max(1, self.height()-32), Qt.KeepAspectRatio)
+        size.scale(
+            max(1, self.width() - 32), max(1, self.height() - 32), Qt.KeepAspectRatio
+        )
         rect = QRectF(QPointF(), size * self.zoom)
         rect.moveCenter(QRectF(self.rect()).center() + self.pan)
         return rect
 
     def local_point(self, point):
         rect = self.target()
-        return (point - rect.topLeft()) * (self.drawing.image.width()/rect.width())
+        return (point - rect.topLeft()) * (self.drawing.image.width() / rect.width())
 
     def paintEvent(self, event):
         with QPainter(self) as painter:
@@ -38,19 +40,26 @@ class Canvas(QWidget):
         if self.previous is not None:
             return
         if factor is None:
-            self.pan, self.zoom = QPointF(), 1.
+            self.pan, self.zoom = QPointF(), 1.0
         else:
-            value = max(.25, min(32., self.zoom * factor))
-            offset = QPointF() if anchor is None else anchor - QRectF(self.rect()).center()
-            self.pan = offset + (self.pan-offset) * (value/self.zoom)
+            value = max(0.25, min(32.0, self.zoom * factor))
+            offset = (
+                QPointF() if anchor is None else anchor - QRectF(self.rect()).center()
+            )
+            self.pan = offset + (self.pan - offset) * (value / self.zoom)
             self.zoom = value
         self.update()
 
     def wheelEvent(self, event):
-        self.magnify(1.2 ** (event.angleDelta().y()/120), event.position())
+        self.magnify(1.2 ** (event.angleDelta().y() / 120), event.position())
 
     def press(self, point):
         if self.previous is not None:
+            return
+        if self.drawing.tool == "Text" and not self.drawing.text.strip():
+            self.window().statusBar().showMessage(
+                "Open Style and type some text first."
+            )
             return
         self.drag = self.drawing.tool == "Pan"
         if not self.drag and not self.target().contains(point):

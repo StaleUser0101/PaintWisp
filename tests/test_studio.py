@@ -1,13 +1,13 @@
 import os
+import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
-import unittest
 from unittest.mock import patch
 
-from PySide6.QtCore import QPointF, QPoint, Qt
+from PySide6.QtCore import QPoint, QPointF, Qt
 from PySide6.QtGui import QColor
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QMessageBox, QToolButton
+from PySide6.QtWidgets import QApplication, QMessageBox
 
 from paintwisp import config, storage
 from paintwisp.raster import Drawing
@@ -18,10 +18,12 @@ def setUpModule():
     global app
     temp = TemporaryDirectory()
     unittest.addModuleCleanup(temp.cleanup)
-    environment = patch.dict(os.environ, HOME=temp.name, XDG_CONFIG_HOME=temp.name)
+    environment = patch.dict(
+        os.environ, HOME=temp.name, XDG_CONFIG_HOME=temp.name, XDG_DATA_HOME=temp.name
+    )
     environment.start()
     unittest.addModuleCleanup(environment.stop)
-    (Path(temp.name)/"user-dirs.dirs").write_text('XDG_PICTURES_DIR="$HOME/My Art"\n')
+    (Path(temp.name) / "user-dirs.dirs").write_text('XDG_PICTURES_DIR="$HOME/My Art"\n')
     app = QApplication.instance() or QApplication([])
 
 
@@ -62,9 +64,11 @@ class Artwork(unittest.TestCase):
         original = first.read_bytes()
         d.begin(QPointF(4, 4))
         second = storage.save(d.image)
-        with patch("os.link", side_effect=FileExistsError):
-            with self.assertRaises(OSError):
-                storage.save(d.image)
+        with patch("os.link", side_effect=AssertionError("hard link used")):
+            third = storage.save(d.image)
+            third.unlink()
+            with self.assertRaises(FileExistsError):
+                storage.write(d.image, first)
         self.assertEqual(first.read_bytes(), original)
         self.assertEqual(set(first.parent.iterdir()), {first, second})
         first.unlink()
@@ -119,15 +123,19 @@ class Workspace(unittest.TestCase):
         QTest.qWait(30)
         self.assertEqual(len(self.s.drawing.past), 1)
         self.assertIsNone(self.c.previous)
-        self.assertEqual(self.s.drawing.image.pixelColor(210, 150), self.s.drawing.color)
+        self.assertEqual(
+            self.s.drawing.image.pixelColor(210, 150), self.s.drawing.color
+        )
 
     def test_save_and_reopen(self):
         QTest.mouseClick(self.c, Qt.LeftButton, pos=self.center)
         with patch.object(QMessageBox, "question", return_value=QMessageBox.Cancel):
             self.w.home()
         self.assertIs(self.w.studio, self.s)
-        with patch("paintwisp.storage.save", side_effect=OSError("Full")), patch.object(
-                QMessageBox, "warning") as warning:
+        with (
+            patch("paintwisp.storage.save", side_effect=OSError("Full")),
+            patch.object(QMessageBox, "warning") as warning,
+        ):
             self.w.save()
             self.wait_save()
             warning.assert_called_once()
@@ -136,7 +144,7 @@ class Workspace(unittest.TestCase):
             self.w.home()
         self.wait_save()
         self.assertIsNone(self.w.studio)
-        self.w.centralWidget().findChild(QToolButton).click()
+        self.w.centralWidget().recent.items[0].click()
         self.assertEqual(self.w.studio.drawing.image, self.s.drawing.image)
         storage.recent()[0].unlink()
 
@@ -156,11 +164,160 @@ class Workspace(unittest.TestCase):
     def test_custom_home(self):
         self.w.home()
         home = self.w.centralWidget()
-        home.preset.setCurrentText("Custom")
-        for field, value in zip(home.dimensions, (512, 768)):
-            self.assertFalse(field.isReadOnly())
-            field.setValue(value)
-        from PySide6.QtWidgets import QPushButton
-        next(b for b in home.findChildren(QPushButton) if b.text() == "Start drawing").click()
+        from PySide6.QtCore import QTimer
+
+        from paintwisp.home import Sizes
+
+        def choose():
+            dialog = app.activeModalWidget()
+            if not isinstance(dialog, Sizes):
+                return
+            dialog.options.buttons()[-1].click()
+            for field, value in zip(dialog.dimensions, (512, 768)):
+                if not field.isReadOnly():
+                    field.setValue(value)
+            dialog.accept()
+
+        QTimer.singleShot(10, choose)
+        home.cards[0].click()
         image = self.w.studio.drawing.image
         self.assertEqual((image.width(), image.height()), (512, 768))
+
+    def test_recovery(self):
+        d = self.s.drawing
+        d.begin(QPointF(200, 150))
+        self.w.autosave()
+        for _ in range(100):
+            QTest.qWait(10)
+            if self.w.backup is None:
+                break
+        draft = self.w.draft
+        self.assertEqual(storage.read(draft), d.image)
+        other = Window()
+        other.open_art(path=draft, recovering=True)
+        self.assertTrue(other.studio.drawing.dirty)
+        self.assertEqual(other.studio.drawing.image, d.image)
+        other.deleteLater()
+        self.w.save()
+        self.wait_save()
+        self.assertFalse(draft.exists())
+        storage.recent()[0].unlink()
+
+    def test_panels(self):
+        self.s.options.pin.setChecked(True)
+        rect = self.c.target()
+        QTest.mouseClick(self.c, Qt.LeftButton, pos=self.center)
+        self.assertTrue(self.s.options.isVisible())
+        self.assertFalse(self.s.panel.isVisible())
+        self.s.more.click()
+        self.assertTrue(self.s.extra[0].isVisible())
+        self.assertEqual(rect, self.c.target())
+
+    def test_print_and_import(self):
+        from PySide6.QtPrintSupport import QPrinter
+
+        from paintwisp.ui import print_image
+
+        with TemporaryDirectory() as temp:
+            pdf = Path(temp) / "test.pdf"
+            printer = QPrinter()
+            printer.setOutputFormat(QPrinter.PdfFormat)
+            printer.setOutputFileName(str(pdf))
+            print_image(self.s.drawing.image, printer)
+            self.assertTrue(pdf.read_bytes().startswith(b"%PDF"))
+            for ext in ("png", "jpg"):
+                path = Path(temp) / ("test." + ext)
+                storage.write(self.s.drawing.image, path)
+                self.assertEqual(
+                    storage.read(path, importing=True).size(),
+                    self.s.drawing.image.size(),
+                )
+            broken = Path(temp) / "broken.jpg"
+            broken.write_bytes(b"not an image")
+            with self.assertRaises(OSError):
+                storage.read(broken, importing=True)
+
+
+class Tools(unittest.TestCase):
+    def test_assets(self):
+        from hashlib import sha256
+
+        from PySide6.QtGui import QImage
+
+        from paintwisp.controls import ART, CATEGORIES
+
+        for names in (
+            [f"{category}{i}.png" for category in CATEGORIES for i in range(25)],
+            [f"page{i}.png" for i in range(60)],
+            [f"bg{i}.jpg" for i in range(24)],
+        ):
+            seen = set()
+            for name in names:
+                image = QImage(str(ART / name))
+                self.assertFalse(image.isNull(), name)
+                seen.add(sha256(image.constBits()).digest())
+            self.assertEqual(len(seen), len(names))
+
+    def test_effects(self):
+        from hashlib import sha256
+
+        from paintwisp.magic import EFFECTS
+
+        d = Drawing(200, 200)
+        d.tool = "Magic"
+        images = set()
+        for effect in EFFECTS:
+            d.effect = effect
+            d.begin(QPointF(32, 32))
+            d.line(QPointF(32, 32), QPointF(150, 100))
+            self.assertNotEqual(d.image, d.past[-1], effect)
+            images.add(sha256(d.image.constBits()).digest())
+            d.history()
+        self.assertEqual(len(images), 20)
+
+    def test_drawing(self):
+        from PySide6.QtGui import QImage
+
+        from paintwisp.controls import ART
+        from paintwisp.raster import SHAPES
+
+        d = Drawing(1920, 1080)
+        d.text = "Hello"
+        d.stamp = QImage(str(ART / "Birds3.png"))
+        for tool in (
+            "Marker",
+            "Crayon",
+            "Spray",
+            "Rainbow",
+            "Stamp",
+            "Text",
+            "Line",
+            *SHAPES,
+        ):
+            if tool in SHAPES:
+                d.tool = "Shape"
+                d.shape = tool
+            else:
+                d.tool = tool
+            d.begin(QPointF(200, 200))
+            d.line(QPointF(200, 200), QPointF(900, 600))
+            self.assertNotEqual(d.image, d.past[-1], tool)
+            d.history()
+            self.assertFalse(d.dirty)
+
+    def test_mirror_fill_pick(self):
+        d = Drawing(200, 200)
+        d.symmetry = "Four ways"
+        d.begin(QPointF(40, 40))
+        for x in (40, 160):
+            for y in (40, 160):
+                self.assertEqual(d.image.pixelColor(x, y), d.color)
+        d.symmetry = "Off"
+        d.tool = "Fill"
+        d.color = QColor("red")
+        d.begin(QPointF(100, 100))
+        self.assertEqual(d.image.pixelColor(199, 199), d.color)
+        d.tool = "Color Picker"
+        d.begin(QPointF(40, 40))
+        self.assertEqual(d.color, QColor("#5346d6"))
+        self.assertEqual(len(d.past), 2)

@@ -29,9 +29,14 @@ def palette(name):
     if colors := THEMES.get(name):
         bg, card, ink, accent = map(QColor, colors)
         for role, color in {
-            QPalette.Window: bg, QPalette.Base: card, QPalette.Button: card,
-            QPalette.Text: ink, QPalette.WindowText: ink, QPalette.ButtonText: ink,
-            QPalette.Highlight: accent, QPalette.HighlightedText: QColor("white"),
+            QPalette.Window: bg,
+            QPalette.Base: card,
+            QPalette.Button: card,
+            QPalette.Text: ink,
+            QPalette.WindowText: ink,
+            QPalette.ButtonText: ink,
+            QPalette.Highlight: accent,
+            QPalette.HighlightedText: QColor("white"),
         }.items():
             result.setColor(role, color)
     return result

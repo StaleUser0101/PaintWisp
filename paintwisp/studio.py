@@ -1,0 +1,317 @@
+from PySide6.QtCore import QSize, Qt
+from PySide6.QtGui import QColor, QIcon, QImage, QPixmap
+from PySide6.QtWidgets import (
+    QButtonGroup,
+    QCheckBox,
+    QColorDialog,
+    QComboBox,
+    QFrame,
+    QGridLayout,
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QSlider,
+    QVBoxLayout,
+    QWidget,
+)
+
+from . import config
+from .canvas import Canvas
+from .controls import ART, CATEGORIES, button, choose, label, scroll, tile
+from .magic import EFFECTS
+from .raster import MIRRORS, SHAPES, TOOLS
+
+COLORS = (
+    "#211837",
+    "#ffffff",
+    "#ee3059",
+    "#ff8534",
+    "#ffd435",
+    "#3aad54",
+    "#09b9b3",
+    "#1876ea",
+    "#5346d6",
+    "#a438d1",
+    "#ef52a3",
+    "#88543d",
+    "#643726",
+    "#bd764d",
+    "#e6a978",
+    "#ffdfc2",
+    "#666677",
+    "#bac4ce",
+    "#902031",
+    "#ffbe8a",
+    "#fcf29a",
+    "#8ad373",
+    "#185f48",
+    "#075791",
+    "#a6d9fb",
+    "#ceb3ff",
+    "#ffa7cf",
+    "#b19474",
+)
+
+
+class Panel(QFrame):
+    def __init__(self, canvas, title, key, right=False):
+        super().__init__(canvas)
+        self.setObjectName("panel")
+        self.right = right
+        self.key = key
+        self.tab = button(title, lambda: self.toggle(True))
+        self.tab.setParent(canvas)
+        self.tab.adjustSize()
+        self.tab.setAccessibleName("Show " + title)
+        outer = QVBoxLayout(self)
+        header = QHBoxLayout()
+        header.addWidget(label(title))
+        header.addStretch()
+        self.pin = button(
+            "Pin", lambda: config.preferences().setValue(key, self.pin.isChecked())
+        )
+        self.pin.setAccessibleName("Pin " + title)
+        self.pin.setCheckable(True)
+        self.pin.setChecked(config.preferences().value(key, False, type=bool))
+        header.addWidget(self.pin)
+        hide = button("‹" if not right else "›", lambda: self.toggle(False))
+        hide.setMinimumWidth(44)
+        hide.setAccessibleName("Hide " + title)
+        hide.setToolTip("Hide " + title)
+        header.addWidget(hide)
+        outer.addLayout(header)
+        content = QWidget()
+        self.body = QVBoxLayout(content)
+        self.body.setContentsMargins(2, 2, 2, 2)
+        self.body.setSpacing(7)
+        self.body.setAlignment(Qt.AlignTop)
+        outer.addWidget(scroll(content))
+        self.toggle(True)
+
+    def place(self):
+        canvas = self.parentWidget()
+        width = 254 if self.right else 235
+        height = min(canvas.height() - 28, self.body.sizeHint().height() + 94)
+        self.setGeometry(
+            canvas.width() - width - 12 if self.right else 12, 12, width, height
+        )
+        self.tab.move(canvas.width() - self.tab.width() - 6 if self.right else 6, 12)
+
+    def toggle(self, show):
+        self.setVisible(show)
+        self.tab.setVisible(not show)
+        self.place()
+
+
+class Studio(QWidget):
+    def __init__(self, window, drawing):
+        super().__init__()
+        self.canvas = Canvas(drawing)
+        self.drawing = drawing
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(6, 6, 6, 0)
+        frame = QFrame()
+        frame.setObjectName("bar")
+        bar = QHBoxLayout(frame)
+        bar.setContentsMargins(9, 6, 9, 6)
+        layout.addWidget(frame)
+        home = button("Home", window.home)
+        home.setIcon(window.windowIcon())
+        home.setIconSize(QSize(31, 31))
+        bar.addWidget(home)
+        self.undo = button("Undo", self.history, "Ctrl+Z")
+        self.redo = button("Redo", lambda: self.history(True), "Ctrl+Shift+Z")
+        self.save = button("Save", window.save, "Ctrl+S", True)
+        for control in (
+            self.undo,
+            self.redo,
+            self.save,
+            button("Output…", window.output),
+        ):
+            bar.addWidget(control)
+        bar.addStretch()
+        for text, factor, name in (
+            ("−", 0.8, "Zoom out"),
+            ("Fit", None, "Fit canvas"),
+            ("+", 1.25, "Zoom in"),
+        ):
+            control = button(text, lambda f=factor: self.canvas.magnify(f))
+            control.setMinimumWidth(44)
+            control.setAccessibleName(name)
+            control.setToolTip(name)
+            bar.addWidget(control)
+        bar.addWidget(button("Full screen", window.fullscreen))
+        layout.addWidget(self.canvas, 1)
+        self.panel = Panel(self.canvas, "Tools", "pin")
+        self.tab, self.pin = self.panel.tab, self.panel.pin
+        self.options = Panel(self.canvas, "Style", "stylePin", True)
+        self.auto_hide = config.preferences().value("hide", True, type=bool)
+        self.group = QButtonGroup(self)
+        grid = QGridLayout()
+        grid.setSpacing(5)
+        for i, name in enumerate(TOOLS):
+            item = tile("", f"tools{i}.png", lambda n=name: self.select(n), 42, 42)
+            item.setToolTip(name)
+            item.setAccessibleName(name)
+            item.setCheckable(True)
+            item.setChecked(name == drawing.tool)
+            self.group.addButton(item)
+            grid.addWidget(item, i // 3, i % 3)
+        self.panel.body.addLayout(grid)
+        self.mirror = QComboBox()
+        self.mirror.addItems(list(MIRRORS))
+        self.mirror.setAccessibleName("Symmetry")
+        self.mirror.currentTextChanged.connect(
+            lambda text: setattr(drawing, "symmetry", text)
+        )
+        self.panel.body.addWidget(label("Symmetry"))
+        self.panel.body.addWidget(self.mirror)
+        body = self.options.body
+        self.title = label(drawing.tool)
+        body.addWidget(self.title)
+        self.context = {}
+        for tool, values, field in (
+            ("Shape", SHAPES, "shape"),
+            ("Magic", EFFECTS, "effect"),
+            ("Text", ("Sans Serif", "Serif", "Monospace"), "font"),
+        ):
+            menu = QComboBox()
+            menu.setAccessibleName(tool + " options")
+            menu.addItems(list(values))
+            menu.currentTextChanged.connect(
+                lambda value, f=field: setattr(drawing, f, value)
+            )
+            body.addWidget(menu)
+            self.context[menu] = tool
+        filled = QCheckBox("Filled shape")
+        filled.setMinimumHeight(42)
+        filled.toggled.connect(lambda value: setattr(drawing, "filled", value))
+        self.context[filled] = "Shape"
+        body.addWidget(filled)
+        self.words = QLineEdit()
+        self.words.setPlaceholderText("Type, then tap paper")
+        self.words.setAccessibleName("Text to draw")
+        self.words.setMaxLength(120)
+        self.words.textChanged.connect(lambda value: setattr(drawing, "text", value))
+        self.context[self.words] = "Text"
+        body.addWidget(self.words)
+        self.category = QComboBox()
+        self.category.addItems(list(CATEGORIES))
+        self.category.setAccessibleName("Stamp category")
+        self.category.activated.connect(self.stamps)
+        self.context[self.category] = "Stamp"
+        body.addWidget(self.category)
+        self.stamp = button("Pick stamp", self.stamps)
+        self.stamp.setIconSize(QSize(42, 42))
+        self.set_stamp("Animals0.png")
+        self.context[self.stamp] = "Stamp"
+        body.addWidget(self.stamp)
+        self.size_label = QLabel()
+        body.addWidget(self.size_label)
+        slider = QSlider(Qt.Horizontal)
+        slider.setAccessibleName("Tool size")
+        slider.setRange(1, 128)
+        slider.setMinimumHeight(42)
+        slider.valueChanged.connect(self.resize_tip)
+        slider.setValue(drawing.size)
+        body.addWidget(slider)
+        self.slider = slider
+        self.color = button("Choose color", self.pick)
+        body.addWidget(self.color)
+        self.swatch(drawing.color)
+        palette = QGridLayout()
+        palette.setSpacing(5)
+        self.extra = []
+        for i, name in enumerate(COLORS):
+            chip = button("", lambda n=name: self.swatch(QColor(n)))
+            chip.setToolTip(name)
+            chip.setAccessibleName(QColor(name).name())
+            chip.setFixedSize(44, 44)
+            chip.setStyleSheet(
+                f"QPushButton {{background:{name};padding:0;border-radius:21px;border:2px solid #a8a4bd}} QPushButton:focus,QPushButton:hover {{border:4px solid #ffae22}}"
+            )
+            if i >= 12:
+                self.extra.append(chip)
+                chip.hide()
+            palette.addWidget(chip, i // 4, i % 4)
+        body.addLayout(palette)
+        self.more = button("More colors", self.expand)
+        self.more.setCheckable(True)
+        body.addWidget(self.more)
+        self.canvas.changed.connect(self.refresh)
+        self.canvas.started.connect(self.hide_panels)
+        self.select("Brush")
+        self.refresh()
+
+    def set_stamp(self, name):
+        self.drawing.stamp = QImage(str(ART / name))
+        self.stamp.setIcon(QIcon(str(ART / name)))
+
+    def stamps(self):
+        category = self.category.currentText()
+        name = choose(self, category, [f"{category}{i}.png" for i in range(25)], 100)
+        if name:
+            self.set_stamp(name)
+
+    def expand(self):
+        expanded = self.more.isChecked()
+        self.more.setText("Fewer colors" if expanded else "More colors")
+        for chip in self.extra:
+            chip.setVisible(expanded)
+        self.options.place()
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self.panel.place()
+        self.options.place()
+
+    def hide_panels(self):
+        if self.auto_hide:
+            for panel in (self.panel, self.options):
+                if not panel.pin.isChecked():
+                    panel.toggle(False)
+
+    def select(self, name):
+        self.drawing.tool = name
+        self.title.setText(name)
+        self.canvas.setCursor(Qt.OpenHandCursor if name == "Pan" else Qt.CrossCursor)
+        for control, tool in self.context.items():
+            control.setVisible(tool == name)
+        for control in (self.size_label, self.slider):
+            control.setVisible(name not in ("Fill", "Color Picker", "Pan"))
+        self.options.toggle(True)
+        if name == "Text":
+            self.words.setFocus()
+
+    def resize_tip(self, size):
+        self.drawing.size = size
+        self.size_label.setText(f"Size   {size}")
+
+    def pick(self):
+        color = QColorDialog.getColor(self.drawing.color, self, "Choose a color")
+        if color.isValid():
+            self.swatch(color)
+
+    def swatch(self, color):
+        self.drawing.color = color
+        icon = QPixmap(26, 26)
+        icon.fill(color)
+        self.color.setIcon(QIcon(icon))
+        self.color.setIconSize(icon.size())
+        self.color.setAccessibleName("Color " + color.name())
+
+    def history(self, redo=False):
+        self.drawing.history(redo)
+        self.canvas.update()
+        self.refresh()
+
+    def refresh(self):
+        idle = self.canvas.previous is None
+        self.undo.setEnabled(idle and bool(self.drawing.past))
+        self.redo.setEnabled(idle and bool(self.drawing.future))
+        self.save.setEnabled(idle)
+        if self.drawing.tool == "Color Picker":
+            self.swatch(self.drawing.color)
+            if idle:
+                self.options.toggle(True)
+        self.window().setWindowModified(self.drawing.dirty)
