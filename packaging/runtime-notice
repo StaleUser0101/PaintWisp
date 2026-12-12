@@ -3,7 +3,7 @@ Debian runtime components
 
 PaintWisp uses unmodified dynamically linked portions of Qt 6.12.1 (Base,
 Wayland, SVG), PySide6 Essentials 6.12.1 and Shiboken6 6.12.1, copyright
-The Qt Company Ltd and other contributors, under LGPL version 3. The MIT
+The Qt Company Ltd and other contributors, under LGPL version 3. Their use is covered by that license. The MIT
 license above applies to PaintWisp and does not replace library terms.
 You may modify and replace these shared libraries with compatible versions
 and reverse engineer the application to debug your modifications. To test
@@ -11,15 +11,24 @@ a replacement, copy /usr/lib/paintwisp to a writable directory, replace the
 relevant files under PySide6 or shiboken6, then run python3 -m paintwisp
 from that directory. No signature check is imposed on replacements.
 
-See third-party.txt in this directory for LGPLv3 and GPLv3, ICU 73 notices
+See below for LGPLv3 and GPLv3, ICU 73 notices
 and upstream copyright and licensing information. It includes notices for
 the wider upstream source trees, which contain components beyond this
 runtime subset. This software is based in part on the work of the
 Independent JPEG Group.
+
+Copyright © 2001-2018 Python Software Foundation. All Rights Reserved.
+Shiboken adapts Python 3.7.0 buffer protocol and signature support code
+for Qt for Python. PaintWisp made no further changes to that code.
+
+For matching library sources and build instructions at no charge, select
+PaintWisp-0.1.0-library-sources.tar.xz beside the Debian download at
+https://github.com/StaleUser0101/PaintWisp/releases/tag/v0.1.0
+For source access assistance use the repository's Issues page.
 
 Source archive locations for the corresponding unmodified releases:
 https://download.qt.io/official_releases/qt/6.12/6.12.1/submodules/qtbase-everywhere-src-6.12.1.tar.xz
 https://download.qt.io/official_releases/qt/6.12/6.12.1/submodules/qtwayland-everywhere-src-6.12.1.tar.xz
 https://download.qt.io/official_releases/qt/6.12/6.12.1/submodules/qtsvg-everywhere-src-6.12.1.tar.xz
 https://download.qt.io/official_releases/QtForPython/pyside6/PySide6-6.12.1-src/pyside-setup-everywhere-src-6.12.1.tar.xz
-https://github.com/unicode-org/icu/tree/release-73-2
+https://github.com/unicode-org/icu/releases/download/release-73-2/icu4c-73_2-src.tgz

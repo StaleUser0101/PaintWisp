@@ -9,8 +9,8 @@ stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT
 version=$(sed -n 's/^__version__ = "\(.*\)"$/\1/p' paintwisp/__init__.py)
 bash packaging/install.sh "$stage"
-python3 packaging/runtime.py "$inputs" "$stage"
 cat packaging/runtime-notice >>"$stage/usr/share/doc/paintwisp/copyright"
+python3 packaging/runtime.py "$inputs" "$stage"
 mkdir "$stage/DEBIAN"
 cat >"$stage/DEBIAN/control" <<CONTROL
 Package: paintwisp

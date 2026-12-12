@@ -31,10 +31,12 @@ python3 -m venv "$inputs/venv"
     done
     curl -fLsS https://download.qt.io/official_releases/QtForPython/pyside6/PySide6-6.12.1-src/pyside-setup-everywhere-src-6.12.1.tar.xz -o pyside.tar.xz
     curl -fLsS https://raw.githubusercontent.com/unicode-org/icu/release-73-2/icu4c/LICENSE -o icu.txt
+    curl -fLsS https://github.com/unicode-org/icu/releases/download/release-73-2/icu4c-73_2-src.tgz -o icu4c-73_2-src.tgz
     sha256sum -c "$OLDPWD/packaging/inputs.sha256"
     for archive in *.tar.xz; do tar xf "$archive"; done
 )
 bash packaging/debian.sh "$inputs" dist
+bash packaging/library-sources.sh "$inputs" dist
 ```
 
 Keep the matching library sources, build instructions and licensing information available with distributed binaries. Remove the temporary build inputs after archiving the necessary materials. Recheck library hashes, licenses, advisories, dynamic dependencies and all target environments when changing the runtime.
@@ -43,6 +45,6 @@ Keep the matching library sources, build instructions and licensing information 
 
 ```sh
 cd dist
-sha256sum *.deb *.pkg.tar.zst > SHA256SUMS.txt
+sha256sum *.deb *.pkg.tar.zst *-library-sources.tar.xz > SHA256SUMS.txt
 sha256sum -c SHA256SUMS.txt
 ```

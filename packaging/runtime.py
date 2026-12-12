@@ -34,12 +34,31 @@ for package, expected in wheels.items():
                 archive.extract(name, lib)
 
 # Carry upstream attribution metadata and license texts, including the JPEG notices.
-with (doc / "third-party.txt").open("wb") as out:
+required = {
+    "qtbase": [
+        "LICENSES/GPL-3.0-only.txt",
+        "LICENSES/LGPL-3.0-only.txt",
+        "src/3rdparty/wayland/protocols/appmenu/LGPL-2.1-or-later.txt",
+    ],
+    "qtwayland": ["src/3rdparty/protocol/ivi/MIT.txt"],
+    "pyside-setup": [
+        "sources/shiboken6/libshiboken/bufferprocs_py37.h",
+        "sources/shiboken6/shibokenmodule/files.dir/shibokensupport/signature/PSF-3.7.0.txt",
+    ],
+}
+with (doc / "copyright").open("ab") as out:
+    out.write(b"\n\n--- ICU 73.2 ---\n")
     out.write((inputs / "icu.txt").read_bytes())
     for project in ("qtbase", "qtwayland", "qtsvg", "pyside-setup"):
         tree = inputs / f"{project}-everywhere-src-6.12.1"
         if not tree.is_dir():
             raise SystemExit(f"Missing sources for {project}")
+        for name in required.get(project, ()):
+            data = (tree / name).read_bytes()
+            if name.endswith(".h"):
+                data = data[:data.index(b"*/") + 2]
+            out.write(f"\n\n--- {project}/{name} ---\n".encode())
+            out.write(data)
         for file in sorted(tree.rglob("*")):
             relative = file.relative_to(tree)
             if relative.parts[0] not in ("LICENSES", "src", "sources"):
