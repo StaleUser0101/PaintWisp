@@ -237,6 +237,22 @@ class Workspace(unittest.TestCase):
             with self.assertRaises(OSError):
                 storage.read(broken, importing=True)
 
+    def test_home_spacing(self):
+        from PySide6.QtWidgets import QPushButton
+
+        home = next(
+            b for b in self.s.findChildren(QPushButton) if b.accessibleName() == "Home"
+        )
+        icon, caption = (home.layout().itemAt(i).widget() for i in range(2))
+        self.assertEqual(caption.x() - icon.geometry().right() - 1, 10)
+        self.assertLessEqual(
+            abs(icon.x() - (home.width() - caption.geometry().right() - 1)), 2
+        )
+        self.assertGreaterEqual(caption.width(), caption.sizeHint().width())
+        self.assertFalse(icon.pixmap().isNull())
+        QTest.mouseClick(home, Qt.LeftButton)
+        self.assertIsNone(self.w.studio)
+
     def test_identity(self):
         from PySide6.QtGui import QImage
         from PySide6.QtWidgets import QLabel
