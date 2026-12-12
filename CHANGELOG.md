@@ -10,4 +10,5 @@
 - Add 300 stamps, 120 coloring pages, 24 backgrounds, 20 decorative brushes, symmetry, shapes, text and additional drawing tools.
 - Browse saved drawings, recover interrupted work, import and export PNG and JPEG files, and print artwork.
 - Save atomically on Linux filesystems supporting no-replace rename without requiring hard links.
-- Refresh the fairy and launcher icon, show illustrated stamp categories and tool previews, and organize coloring pages into ten collections.
+- Show illustrated stamp categories and tool previews, and organize coloring pages into ten collections.
+- Give the fairy a plain red beret and golden wings, with a matching face-and-brush icon and hand-painted red and blue wordmark.
