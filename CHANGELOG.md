@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0 (unreleased)
+## 0.1.0
 
 - Create preset and custom canvases and reopen recent PNG drawings from Home.
 - Draw with a brush, pencil and eraser using touch or mouse, adjust size and color, and undo or redo strokes.
@@ -11,6 +11,7 @@
 - Browse saved drawings, recover interrupted work, import and export PNG and JPEG files, and print artwork.
 - Save atomically on Linux filesystems supporting no-replace rename without requiring hard links.
 - Show illustrated stamp categories and tool previews, and organize coloring pages into ten collections.
-- Give the fairy a plain red beret and golden wings, with a matching face-and-brush icon and hand-painted red and blue wordmark.
+- Give the fairy a plain red beret and golden wings, with a matching face-and-brush icon and paint-textured red and blue wordmark.
 - Increase the space between the workspace Home icon and label.
 - Add x86-64 Debian and Arch packages with application menu and icon integration.
+- Include full GPLv3 and LGPLv3 texts and additional upstream credits in the Debian package. Provide matching library sources separately.

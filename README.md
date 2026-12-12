@@ -6,7 +6,7 @@ PaintWisp is an offline drawing studio for ages 4–12+. Start with a blank canv
 
 ## Install 0.1.0 on x86-64 Linux
 
-These unsigned packages are awaiting desktop verification. Use a trusted copy. In the directory containing both packages and the checksum file, run `sha256sum -c SHA256SUMS.txt`. Check that both files report OK. Checksums detect file changes but do not authenticate the sender.
+Download the unsigned package for your system and `SHA256SUMS.txt` from a trusted source. Run `sha256sum --ignore-missing -c SHA256SUMS.txt` in the download folder and confirm your exact filename reports OK. Checksums detect file changes but do not authenticate the sender.
 
 **Linux Mint 22.x+ and Ubuntu 24.04 LTS+**
 
@@ -27,7 +27,9 @@ Open **PaintWisp** from the Graphics menu or run `paintwisp` as a regular accoun
 
 ## Runtime and source
 
-The Arch package uses system Python, PySide6 and Qt 6. The Debian package uses system Python with private dynamically linked portions of PySide6 Essentials, Shiboken6 and Qt 6.12.1 under LGPLv3, plus ICU 73. Library notices and source locations are in `/usr/share/doc/paintwisp/copyright` and `third-party.txt` on Debian-based systems. Update PaintWisp to update its private libraries. Printing requires a configured print service.
+PaintWisp is an independent offline drawing application for x86-64 Linux. The Debian package targets Linux Mint 22.x+ and Ubuntu 24.04 LTS+. The Arch package targets CachyOS and Omarchy. PaintWisp uses Python 3, PySide6, Shiboken6 and Qt 6, including Qt Print Support, with Wayland and X11 support. Printing requires a configured print service. References to other projects describe compatibility, dependencies or licensing and imply no affiliation or endorsement.
+
+PaintWisp is distributed under the MIT License. The Arch package uses system libraries. The Debian package includes dynamically linked portions of Qt 6.12.1, PySide6 Essentials 6.12.1 and Shiboken6 6.12.1 under LGPLv3, plus ICU 73 and other components under their own terms. This software is based in part on the work of the Independent JPEG Group. On Debian-based systems see `/usr/share/doc/paintwisp/copyright` for terms, credits and replacement instructions. Get `PaintWisp-0.1.0-library-sources.tar.xz` alongside the [native packages](https://github.com/StaleUser0101/PaintWisp/releases/tag/v0.1.0) for matching library sources and build information at no charge. Update PaintWisp to update its private libraries.
 
 In a source checkout, use Python 3.12+ with PySide6 Essentials and a working Qt Wayland or X11 plugin. Run `python -m paintwisp` or test with `QT_QPA_PLATFORM=offscreen python -m unittest discover -s tests`. Native build instructions are in `packaging/BUILD.md` in the source tree.
 
@@ -55,3 +57,7 @@ Settings controls automatic panel hiding, recovery and the System, Light, Dark, 
 Before 1.0, controls and settings may change between minor versions. Saved PNGs remain independent.
 
 [Artwork credits](docs/artwork.md) · [MIT license](LICENSE)
+
+## Contact
+
+Maintained by PaintWisp Contributors. Open an issue in the [PaintWisp GitHub repository](https://github.com/StaleUser0101/PaintWisp/issues) for support, bug reports or source access. Please leave children’s names, personal details and private drawings out of public reports. The address paintwisp@localhost in package and commit metadata cannot receive mail.
