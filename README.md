@@ -1,27 +1,35 @@
 # PaintWisp
 
-An offline drawing studio for ages 4–12+. Choose a canvas, draw with a finger or mouse, and return to your eight most recent drawings from Home. No accounts, tracking, ads or audio.
+PaintWisp is an offline drawing studio for ages 4–12+. Start with a blank canvas, color one of 60 pictures or add your own characters to 24 painted scenes. No accounts, tracking, ads or audio.
 
-![Ocean workspace with the drawing tools open and a rainbow drawn in six colors](docs/workspace.png)
+![The Galaxy studio with floating tools and a beach scene decorated with ocean and bird stamps](docs/workspace.png)
 
 ## Run from source
 
 Version 0.1.0 is in development. The x86-64 desktop targets are Mint 22.x+, Ubuntu 24.04 LTS+, CachyOS and Omarchy. Desktop and package acceptance is pending. Native Debian and Arch packages are planned.
 
-Use Python 3.12 or later with PySide6 Essentials and a working Qt 6 Wayland or X11 platform plugin. Development checks used PySide6 6.12.1. From the project root run `python -m paintwisp`. No compilation or background service is needed. To run the tests use `QT_QPA_PLATFORM=offscreen python -m unittest discover -s tests`.
+Use Python 3.12 or later with PySide6 Essentials and a working Qt 6 Wayland or X11 plugin. Printing uses Qt Print Support and an installed print service. Development checks used PySide6 6.12.1. Run `python -m paintwisp` from the project root. No compilation or background service is needed. Run tests with `QT_QPA_PLATFORM=offscreen python -m unittest discover -s tests`.
 
 ## Draw
 
-- Start with Wide (1920 × 1080), 4K, Square, Portrait, US Letter, A4 or Custom (1–4096 pixels per side).
-- Pick Brush or the finer, hard-edged Pencil. Tap a swatch or choose Color for more. Eraser paints white. Size adjusts the tip.
-- Begin drawing to hide the tools. Tap Tools to bring them back or Pin to keep them open. Hide folds the panel away. Pin and the Home theme persist in the configuration directory under PaintWisp/studio.ini.
-- Use + and − or the wheel to zoom. Choose Pan and drag to move the paper. Fit resets the view. F11 toggles full screen, Esc exits full screen and F1 opens help.
-- Undo with Ctrl+Z and redo with Ctrl+Shift+Z. History is limited to 60 strokes or 192 MiB of snapshots, whichever comes first.
+- **New Drawing** opens a size picker. Start with Wide (1920 × 1080), 4K, Square, Portrait, US Letter, A4 or Custom (1–4096 pixels per side). Import opens a PNG or JPEG within the same limits. Transparency is flattened onto white.
+- Tap or drag with your finger or mouse. Pick Brush, Pencil, Marker, Crayon, Rainbow or Spray. Eraser paints white. Use the eyedropper to sample a color, then pick another tool. Fill colors connected pixels of the same color.
+- Drag to draw lines or shapes. Choose a shape and optional fill in Style. For text, enter a message in Style and tap where its baseline should start. Text becomes paint once placed.
+- Choose Stamp and browse 300 pictures across 12 categories. Tap to place one. Magic offers 20 decorative brushes. Set symmetry to reflect strokes horizontally, vertically or both.
+- **Tools** and **Style** float above the paper. Pin them separately, hide them with the arrows or tap their tabs to bring them back. More colors expands the swatches. Choose color opens the full picker.
+- Use + and − or the wheel to zoom. Select Pan and drag to move the paper. Fit resets the view. F11 toggles full screen, Esc exits full screen and F1 opens help.
+- Undo with Ctrl+Z and redo with Ctrl+Shift+Z. History holds up to 60 strokes or 192 MiB of snapshots.
 
 ## Keep your work
 
-Save (Ctrl+S) writes a new PNG inside PaintWisp in your configured Pictures directory. Earlier copies stay intact. Save before closing. Recovery after a crash is unavailable. If saving fails, keep the drawing open and check available space, permissions and filesystem support for hard links.
+**Save** (Ctrl+S) writes a new PNG inside PaintWisp in your configured Pictures directory. Earlier versions stay intact. Home shows eight recent pictures. Gallery browses all saved copies and can move a picture to the system Trash after confirmation.
 
-To update a source checkout, replace the program files with a newer version. To uninstall, remove the program files. Keep drawings and settings separately. Before 1.0, controls and configuration may change between minor versions. Saved PNGs remain independent.
+**Output** exports a separate PNG or JPEG to a new filename, or prints a copy scaled to the page. Export leaves the current drawing’s save status unchanged. If a write fails, keep the drawing open, choose a fresh filename and check available space and permissions. The destination must support atomic no-replace rename or hard links.
 
-[MIT license](LICENSE)
+Every 30 seconds the studio checks for unsaved changes between strokes. **Recovery** opens local snapshots left by an interrupted session. Save the recovered picture before removing its original snapshot. Saving or explicitly discarding the active drawing clears its current session snapshot. Changes since the last snapshot may be lost after a crash.
+
+Settings controls automatic panel hiding, recovery and the System, Light, Dark, Ocean, Forest and Galaxy themes. Preferences and pins use the XDG configuration folder under PaintWisp/studio.ini. Drafts use the XDG data folder under PaintWisp/drafts.
+
+To update a source checkout, replace the program files with the newer version. To uninstall, remove the program files. Keep drawings, drafts and preferences separately. Before 1.0, controls and settings may change between minor versions. Saved PNGs remain independent.
+
+[Artwork credits](docs/artwork.md) · [MIT license](LICENSE)
