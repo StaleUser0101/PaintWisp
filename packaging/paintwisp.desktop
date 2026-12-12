@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=PaintWisp
+Comment=Draw, color and decorate pictures offline
+Exec=paintwisp
+TryExec=paintwisp
+Icon=paintwisp
+Terminal=false
+Categories=Graphics;2DGraphics;RasterGraphics;
+Keywords=Drawing;Painting;Coloring;Art;

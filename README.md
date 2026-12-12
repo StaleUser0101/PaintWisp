@@ -4,11 +4,32 @@ PaintWisp is an offline drawing studio for ages 4–12+. Start with a blank canv
 
 ![The Galaxy studio with floating tools and a beach scene decorated with ocean and bird stamps](docs/workspace.png)
 
-## Run from source
+## Install 0.1.0 on x86-64 Linux
 
-Version 0.1.0 is in development. The x86-64 desktop targets are Mint 22.x+, Ubuntu 24.04 LTS+, CachyOS and Omarchy. Desktop and package acceptance is pending. Native Debian and Arch packages are planned.
+These unsigned packages are awaiting desktop verification. Use a trusted copy. In the directory containing both packages and the checksum file, run `sha256sum -c SHA256SUMS.txt`. Check that both files report OK. Checksums detect file changes but do not authenticate the sender.
 
-Use Python 3.12 or later with PySide6 Essentials and a working Qt 6 Wayland or X11 plugin. Printing uses Qt Print Support and an installed print service. Development checks used PySide6 6.12.1. Run `python -m paintwisp` from the project root. No compilation or background service is needed. Run tests with `QT_QPA_PLATFORM=offscreen python -m unittest discover -s tests`.
+**Linux Mint 22.x+ and Ubuntu 24.04 LTS+**
+
+```sh
+sudo apt update
+sudo apt install ./paintwisp_0.1.0-1_amd64.deb
+```
+
+**CachyOS and Omarchy**
+
+Apply normal system updates before installing. On Omarchy use the standard system updater.
+
+```sh
+sudo pacman -U ./paintwisp-0.1.0-1-x86_64.pkg.tar.zst
+```
+
+Open **PaintWisp** from the Graphics menu or run `paintwisp` as a regular account. Install a newer local package with the same command and its new filename. For removal use `sudo apt remove paintwisp` or `sudo pacman -R paintwisp`. Removal leaves artwork, preferences and recovery copies in place.
+
+## Runtime and source
+
+The Arch package uses system Python, PySide6 and Qt 6. The Debian package uses system Python with private dynamically linked portions of PySide6 Essentials, Shiboken6 and Qt 6.12.1 under LGPLv3, plus ICU 73. Library notices and source locations are in `/usr/share/doc/paintwisp/copyright` and `third-party.txt` on Debian-based systems. Update PaintWisp to update its private libraries. Printing requires a configured print service.
+
+In a source checkout, use Python 3.12+ with PySide6 Essentials and a working Qt Wayland or X11 plugin. Run `python -m paintwisp` or test with `QT_QPA_PLATFORM=offscreen python -m unittest discover -s tests`. Native build instructions are in `packaging/BUILD.md` in the source tree.
 
 ## Draw
 
@@ -31,6 +52,6 @@ Every 30 seconds the studio checks for unsaved changes between strokes. **Recove
 
 Settings controls automatic panel hiding, recovery and the System, Light, Dark, Ocean, Forest and Galaxy themes. Preferences and pins use the XDG configuration folder under PaintWisp/studio.ini. Drafts use the XDG data folder under PaintWisp/drafts.
 
-To update a source checkout, replace the program files with the newer version. To uninstall, remove the program files. Keep drawings, drafts and preferences separately. Before 1.0, controls and settings may change between minor versions. Saved PNGs remain independent.
+Before 1.0, controls and settings may change between minor versions. Saved PNGs remain independent.
 
 [Artwork credits](docs/artwork.md) · [MIT license](LICENSE)

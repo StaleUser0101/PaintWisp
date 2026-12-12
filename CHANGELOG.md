@@ -12,3 +12,5 @@
 - Save atomically on Linux filesystems supporting no-replace rename without requiring hard links.
 - Show illustrated stamp categories and tool previews, and organize coloring pages into ten collections.
 - Give the fairy a plain red beret and golden wings, with a matching face-and-brush icon and hand-painted red and blue wordmark.
+- Increase the space between the workspace Home icon and label.
+- Add x86-64 Debian and Arch packages with application menu and icon integration.

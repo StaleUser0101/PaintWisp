@@ -1,0 +1,7 @@
+#!/usr/bin/python3 -IB
+"""Launch the installed application without importing from the working directory."""
+import runpy
+import sys
+
+sys.path.insert(0, "/usr/lib/paintwisp")
+runpy.run_module("paintwisp", run_name="__main__")
