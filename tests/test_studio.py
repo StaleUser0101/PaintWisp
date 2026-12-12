@@ -237,6 +237,128 @@ class Workspace(unittest.TestCase):
             with self.assertRaises(OSError):
                 storage.read(broken, importing=True)
 
+    def test_identity(self):
+        from PySide6.QtGui import QImage
+        from PySide6.QtWidgets import QLabel
+
+        from paintwisp.controls import ART
+
+        self.w.home()
+        fairy = next(
+            widget
+            for widget in self.w.centralWidget().findChildren(QLabel)
+            if widget.accessibleName() == "fairy"
+        )
+        self.assertFalse(fairy.pixmap().isNull())
+        for name in ("icon", "fairy"):
+            image = QImage(str(ART / f"{name}.png"))
+            self.assertTrue(image.hasAlphaChannel())
+            self.assertGreaterEqual(image.width(), 512)
+        self.assertFalse(self.w.windowIcon().pixmap(32, 32).isNull())
+
+    def test_collections(self):
+        from paintwisp.controls import ART
+        from paintwisp.pickers import BOOKS, Library
+
+        self.w.home()
+        library = Library(self.w.centralWidget(), pages=True)
+        library.show()
+        QTest.qWait(40)
+        self.assertEqual(len(BOOKS), 10)
+        for i in range(10):
+            library.group.button(i).click()
+            app.processEvents()
+            grid = library.content.widget()
+            self.assertEqual(len(grid.items), 12)
+            self.assertTrue(all(not b.icon().isNull() for b in grid.items))
+            self.assertEqual(library.content.horizontalScrollBar().maximum(), 0)
+            library.content.ensureWidgetVisible(grid.items[-1])
+            app.processEvents()
+            last = grid.items[-1]
+            self.assertTrue(
+                library.content.viewport()
+                .rect()
+                .contains(last.mapTo(library.content.viewport(), last.rect().center()))
+            )
+        grid.items[-1].click()
+        self.assertEqual(library.selection, "page119.png")
+        self.w.open_art(path=ART / library.selection, template=True)
+        d = self.w.studio.drawing
+        self.assertEqual(d.image.width(), 1448)
+        d.tool = "Fill"
+        d.begin(QPointF(1, 1))
+        self.assertEqual(d.image.pixelColor(1, 1), d.color)
+
+    def test_visual_selectors(self):
+        from PySide6.QtCore import QTimer
+        from PySide6.QtWidgets import QToolButton
+
+        from paintwisp.raster import TOOLS
+
+        rect = self.c.target()
+        self.s.options.pin.setChecked(True)
+        for tool, choice, expected in (
+            ("Stamp", 4, "Ocean4.png"),
+            ("Magic", 5, "Hearts"),
+            ("Shape", 4, "Star"),
+        ):
+            self.s.group.buttons()[TOOLS.index(tool)].click()
+
+            def pick(tool=tool, choice=choice):
+                dialog = app.activeModalWidget()
+                if tool == "Stamp":
+                    dialog.group.button(2).click()
+                    dialog.content.widget().items[choice].click()
+                else:
+                    dialog.findChildren(QToolButton)[choice].click()
+
+            QTimer.singleShot(50, pick)
+            (self.s.stamp if tool == "Stamp" else self.s.pickers[tool]).click()
+            self.assertEqual(
+                {
+                    "Shape": self.s.drawing.shape,
+                    "Magic": self.s.drawing.effect,
+                    "Stamp": self.s.stamp_name,
+                }[tool],
+                expected,
+            )
+            self.assertEqual(rect, self.c.target())
+            self.assertTrue(self.s.options.pin.isChecked())
+        QTimer.singleShot(40, lambda: app.activeModalWidget().reject())
+        self.s.pickers["Shape"].click()
+        self.assertEqual(self.s.drawing.shape, "Star")
+
+    def test_selector_touch(self):
+        from PySide6.QtWidgets import QToolButton
+
+        from paintwisp.pickers import Library, StylePicker
+
+        device = QTest.createTouchDevice()
+
+        def tap(item):
+            point = item.rect().center()
+            sequence = QTest.touchEvent(item, device, False)
+            sequence.press(0, point, item).commit()
+            sequence.release(0, point, item).commit()
+            QTest.qWait(400)
+
+        for pages, expected in ((True, "page12.png"), (False, "Birds0.png")):
+            picker = Library(self.s, pages=pages)
+            picker.show()
+            self.assertTrue(QTest.qWaitForWindowExposed(picker))
+            QTest.qWait(180)
+            tap(picker.group.button(1))
+            self.assertEqual(picker.group.checkedId(), 1)
+            tap(picker.content.widget().items[0])
+            self.assertEqual(picker.selection, expected)
+        for tool, expected in (("Shape", "Oval"), ("Magic", "Bubbles")):
+            picker = StylePicker(self.s, tool, "")
+            picker.show()
+            self.assertTrue(QTest.qWaitForWindowExposed(picker))
+            QTest.qWait(180)
+            tap(picker.findChildren(QToolButton)[1])
+            self.assertEqual(picker.selection, expected)
+
 
 class Tools(unittest.TestCase):
     def test_assets(self):
@@ -248,7 +370,7 @@ class Tools(unittest.TestCase):
 
         for names in (
             [f"{category}{i}.png" for category in CATEGORIES for i in range(25)],
-            [f"page{i}.png" for i in range(60)],
+            [f"page{i}.png" for i in range(120)],
             [f"bg{i}.jpg" for i in range(24)],
         ):
             seen = set()

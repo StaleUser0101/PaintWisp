@@ -17,9 +17,9 @@ from PySide6.QtWidgets import (
 
 from . import config
 from .canvas import Canvas
-from .controls import ART, CATEGORIES, button, choose, label, scroll, tile
-from .magic import EFFECTS
-from .raster import MIRRORS, SHAPES, TOOLS
+from .controls import ART, button, label, scroll, tile
+from .pickers import Library, StylePicker, show_sample
+from .raster import MIRRORS, TOOLS
 
 COLORS = (
     "#211837",
@@ -170,19 +170,20 @@ class Studio(QWidget):
         self.title = label(drawing.tool)
         body.addWidget(self.title)
         self.context = {}
-        for tool, values, field in (
-            ("Shape", SHAPES, "shape"),
-            ("Magic", EFFECTS, "effect"),
-            ("Text", ("Sans Serif", "Serif", "Monospace"), "font"),
-        ):
-            menu = QComboBox()
-            menu.setAccessibleName(tool + " options")
-            menu.addItems(list(values))
-            menu.currentTextChanged.connect(
-                lambda value, f=field: setattr(drawing, f, value)
-            )
-            body.addWidget(menu)
-            self.context[menu] = tool
+        self.pickers = {}
+        for tool, field in (("Shape", "shape"), ("Magic", "effect")):
+            control = button("", lambda t=tool, f=field: self.choose_style(t, f))
+            control.setMinimumHeight(54)
+            show_sample(control, getattr(drawing, field))
+            self.pickers[tool] = control
+            body.addWidget(control)
+            self.context[control] = tool
+        menu = QComboBox()
+        menu.setAccessibleName("Text options")
+        menu.addItems(["Sans Serif", "Serif", "Monospace"])
+        menu.currentTextChanged.connect(lambda value: setattr(drawing, "font", value))
+        body.addWidget(menu)
+        self.context[menu] = "Text"
         filled = QCheckBox("Filled shape")
         filled.setMinimumHeight(42)
         filled.toggled.connect(lambda value: setattr(drawing, "filled", value))
@@ -195,14 +196,9 @@ class Studio(QWidget):
         self.words.textChanged.connect(lambda value: setattr(drawing, "text", value))
         self.context[self.words] = "Text"
         body.addWidget(self.words)
-        self.category = QComboBox()
-        self.category.addItems(list(CATEGORIES))
-        self.category.setAccessibleName("Stamp category")
-        self.category.activated.connect(self.stamps)
-        self.context[self.category] = "Stamp"
-        body.addWidget(self.category)
-        self.stamp = button("Pick stamp", self.stamps)
-        self.stamp.setIconSize(QSize(42, 42))
+        self.stamp = button("Pick stamp  ›", self.stamps)
+        self.stamp.setIconSize(QSize(54, 54))
+        self.stamp.setMinimumHeight(64)
         self.set_stamp("Animals0.png")
         self.context[self.stamp] = "Stamp"
         body.addWidget(self.stamp)
@@ -243,15 +239,23 @@ class Studio(QWidget):
         self.select("Brush")
         self.refresh()
 
+    def choose_style(self, tool, field):
+        picker = StylePicker(self, tool, getattr(self.drawing, field))
+        if picker.exec():
+            setattr(self.drawing, field, picker.selection)
+            show_sample(self.pickers[tool], picker.selection)
+        picker.deleteLater()
+
     def set_stamp(self, name):
+        self.stamp_name = name
         self.drawing.stamp = QImage(str(ART / name))
         self.stamp.setIcon(QIcon(str(ART / name)))
 
     def stamps(self):
-        category = self.category.currentText()
-        name = choose(self, category, [f"{category}{i}.png" for i in range(25)], 100)
-        if name:
-            self.set_stamp(name)
+        library = Library(self, current=self.stamp_name)
+        if library.exec():
+            self.set_stamp(library.selection)
+        library.deleteLater()
 
     def expand(self):
         expanded = self.more.isChecked()

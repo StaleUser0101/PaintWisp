@@ -19,6 +19,7 @@ from PySide6.QtWidgets import (
 
 from . import __version__, config, storage
 from .controls import ART, Grid, Sheet, button, choose, label, picture, scroll, tile
+from .pickers import Library
 
 
 class Sizes(Sheet):
@@ -152,13 +153,13 @@ class Home(QWidget):
             self.main.open_art(*(f.value() for f in sizes.dimensions))
 
     def template(self, pages):
-        title = "Coloring Pages" if pages else "Backgrounds"
-        names = (
-            [f"page{i}.png" for i in range(60)]
-            if pages
-            else [f"bg{i}.jpg" for i in range(24)]
-        )
-        choice = choose(self, title, names)
+        if pages:
+            library = Library(self, pages=True)
+            library.exec()
+            choice = library.selection
+            library.deleteLater()
+        else:
+            choice = choose(self, "Backgrounds", [f"bg{i}.jpg" for i in range(24)])
         if choice:
             self.main.open_art(path=ART / choice, template=True)
 
