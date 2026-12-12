@@ -5,6 +5,6 @@ The artwork in `paintwisp/art` was created for PaintWisp. The illustrations, wor
 - `fairy.png`, `wordmark.png` and `icon.png` are the artist, title and launcher artwork.
 - `card0–2.png` and `tools0–15.png` illustrate the activities and tools.
 - Each of Animals, Birds, Ocean, Bugs, Plants, Food, Vehicles, Space, Fantasy, Sports, Music and Celebrations has 25 transparent stamp images, numbered 0–24.
-- `page0–59.png` contains line art. `bg0–23.jpg` contains full-color scenes.
+- `page0–119.png` contains ten collections of 12 line drawings each. `bg0–23.jpg` contains full-color scenes.
 
 The app uses installed system fonts. No font files are bundled.

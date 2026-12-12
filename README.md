@@ -1,6 +1,6 @@
 # PaintWisp
 
-PaintWisp is an offline drawing studio for ages 4–12+. Start with a blank canvas, color one of 60 pictures or add your own characters to 24 painted scenes. No accounts, tracking, ads or audio.
+PaintWisp is an offline drawing studio for ages 4–12+. Start with a blank canvas, color one of 120 pictures or add your own characters to 24 painted scenes. No accounts, tracking, ads or audio.
 
 ![The Galaxy studio with floating tools and a beach scene decorated with ocean and bird stamps](docs/workspace.png)
 
@@ -12,10 +12,11 @@ Use Python 3.12 or later with PySide6 Essentials and a working Qt 6 Wayland or X
 
 ## Draw
 
+- **Coloring Pages** has ten illustrated collections. Pick a category and tap any of its 12 pictures to start coloring.
 - **New Drawing** opens a size picker. Start with Wide (1920 × 1080), 4K, Square, Portrait, US Letter, A4 or Custom (1–4096 pixels per side). Import opens a PNG or JPEG within the same limits. Transparency is flattened onto white.
 - Tap or drag with your finger or mouse. Pick Brush, Pencil, Marker, Crayon, Rainbow or Spray. Eraser paints white. Use the eyedropper to sample a color, then pick another tool. Fill colors connected pixels of the same color.
-- Drag to draw lines or shapes. Choose a shape and optional fill in Style. For text, enter a message in Style and tap where its baseline should start. Text becomes paint once placed.
-- Choose Stamp and browse 300 pictures across 12 categories. Tap to place one. Magic offers 20 decorative brushes. Set symmetry to reflect strokes horizontally, vertically or both.
+- Drag to draw lines or shapes. Tap the shape preview in Style to choose one of six shapes and toggle the optional fill. For text, enter a message in Style and tap where its baseline should start. Text becomes paint once placed.
+- Choose Stamp and tap Pick stamp to browse 300 pictures across 12 illustrated categories. Tap the paper to place one. For Magic, tap the preview in Style to compare 20 decorative brushes. Set symmetry to reflect strokes horizontally, vertically or both.
 - **Tools** and **Style** float above the paper. Pin them separately, hide them with the arrows or tap their tabs to bring them back. More colors expands the swatches. Choose color opens the full picker.
 - Use + and − or the wheel to zoom. Select Pan and drag to move the paper. Fit resets the view. F11 toggles full screen, Esc exits full screen and F1 opens help.
 - Undo with Ctrl+Z and redo with Ctrl+Shift+Z. History holds up to 60 strokes or 192 MiB of snapshots.

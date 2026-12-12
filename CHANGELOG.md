@@ -7,6 +7,7 @@
 - Pin or retract tools, zoom, pan, switch to full screen and choose from six themes.
 - Save separate PNG copies to the configured Pictures folder with an unsaved-work prompt.
 - Introduce the artist fairy, illustrated activities, visual canvas picker and independently pinned Tools and Style panels.
-- Add 300 stamps, 60 coloring pages, 24 backgrounds, 20 decorative brushes, symmetry, shapes, text and additional drawing tools.
+- Add 300 stamps, 120 coloring pages, 24 backgrounds, 20 decorative brushes, symmetry, shapes, text and additional drawing tools.
 - Browse saved drawings, recover interrupted work, import and export PNG and JPEG files, and print artwork.
 - Save atomically on Linux filesystems supporting no-replace rename without requiring hard links.
+- Refresh the fairy and launcher icon, show illustrated stamp categories and tool previews, and organize coloring pages into ten collections.
