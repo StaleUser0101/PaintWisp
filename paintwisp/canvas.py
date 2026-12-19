@@ -108,6 +108,10 @@ class Canvas(QWidget):
             event.accept()
             if kind == QEvent.TouchBegin:
                 first = event.points()[0]
+                # Let overlaid controls receive Qt's synthesized tap.
+                if self.childAt(first.position().toPoint()) is not None:
+                    event.ignore()
+                    return False
                 self.touch_id = first.id()
                 self.press(first.position())
             else:

@@ -4,7 +4,7 @@ PaintWisp is an offline drawing studio for ages 4–12+. Start with a blank canv
 
 ![The Galaxy studio with floating tools and a beach scene decorated with ocean and bird stamps](docs/workspace.png)
 
-## Install 0.1.0 on x86-64 Linux
+## Install 0.2.0 on x86-64 Linux
 
 Download the unsigned package for your system and `SHA256SUMS.txt` from a trusted source. Run `sha256sum --ignore-missing -c SHA256SUMS.txt` in the download folder and confirm your exact filename reports OK. Checksums detect file changes but do not authenticate the sender.
 
@@ -12,7 +12,7 @@ Download the unsigned package for your system and `SHA256SUMS.txt` from a truste
 
 ```sh
 sudo apt update
-sudo apt install ./paintwisp_0.1.0-1_amd64.deb
+sudo apt install ./paintwisp_0.2.0-1_amd64.deb
 ```
 
 **CachyOS and Omarchy**
@@ -20,7 +20,7 @@ sudo apt install ./paintwisp_0.1.0-1_amd64.deb
 Apply normal system updates before installing. On Omarchy use the standard system updater.
 
 ```sh
-sudo pacman -U ./paintwisp-0.1.0-1-x86_64.pkg.tar.zst
+sudo pacman -U ./paintwisp-0.2.0-1-x86_64.pkg.tar.zst
 ```
 
 Open **PaintWisp** from the Graphics menu or run `paintwisp` as a regular account. Install a newer local package with the same command and its new filename. For removal use `sudo apt remove paintwisp` or `sudo pacman -R paintwisp`. Removal leaves artwork, preferences and recovery copies in place.
@@ -29,7 +29,7 @@ Open **PaintWisp** from the Graphics menu or run `paintwisp` as a regular accoun
 
 PaintWisp is an independent offline drawing application for x86-64 Linux. The Debian package targets Linux Mint 22.x+ and Ubuntu 24.04 LTS+. The Arch package targets CachyOS and Omarchy. PaintWisp uses Python 3, PySide6, Shiboken6 and Qt 6, including Qt Print Support, with Wayland and X11 support. Printing requires a configured print service. References to other projects describe compatibility, dependencies or licensing and imply no affiliation or endorsement.
 
-PaintWisp is distributed under the MIT License. The Arch package uses system libraries. The Debian package includes dynamically linked portions of Qt 6.12.1, PySide6 Essentials 6.12.1 and Shiboken6 6.12.1 under LGPLv3, plus ICU 73 and other components under their own terms. This software is based in part on the work of the Independent JPEG Group. On Debian-based systems see `/usr/share/doc/paintwisp/copyright` for terms, credits and replacement instructions. Get `PaintWisp-0.1.0-library-sources.tar.xz` alongside the [native packages](https://github.com/StaleUser0101/PaintWisp/releases/tag/v0.1.0) for matching library sources and build information at no charge. Update PaintWisp to update its private libraries.
+PaintWisp is distributed under the MIT License. The Arch package uses system libraries. The Debian package includes dynamically linked portions of Qt 6.12.1, PySide6 Essentials 6.12.1 and Shiboken6 6.12.1 under LGPLv3, plus ICU 73 and other components under their own terms. This software is based in part on the work of the Independent JPEG Group. On Debian-based systems see `/usr/share/doc/paintwisp/copyright` for terms, credits and replacement instructions. Get `PaintWisp-0.2.0-library-sources.tar.xz` alongside the [native packages](https://github.com/StaleUser0101/PaintWisp/releases/tag/v0.2.0) for matching library sources and build information at no charge. Update PaintWisp to update its private libraries.
 
 In a source checkout, use Python 3.12+ with PySide6 Essentials and a working Qt Wayland or X11 plugin. Run `python -m paintwisp` or test with `QT_QPA_PLATFORM=offscreen python -m unittest discover -s tests`. Native build instructions are in `packaging/BUILD.md` in the source tree.
 
@@ -39,7 +39,7 @@ In a source checkout, use Python 3.12+ with PySide6 Essentials and a working Qt 
 - **New Drawing** opens a size picker. Start with Wide (1920 × 1080), 4K, Square, Portrait, US Letter, A4 or Custom (1–4096 pixels per side). Import opens a PNG or JPEG within the same limits. Transparency is flattened onto white.
 - Tap or drag with your finger or mouse. Pick Brush, Pencil, Marker, Crayon, Rainbow or Spray. Eraser paints white. Use the eyedropper to sample a color, then pick another tool. Fill colors connected pixels of the same color.
 - Drag to draw lines or shapes. Tap the shape preview in Style to choose one of six shapes and toggle the optional fill. For text, enter a message in Style and tap where its baseline should start. Text becomes paint once placed.
-- Choose Stamp and tap Pick stamp to browse 300 pictures across 12 illustrated categories. Tap the paper to place one. For Magic, tap the preview in Style to compare 20 decorative brushes. Set symmetry to reflect strokes horizontally, vertically or both.
+- Choose Stamp and tap Pick stamp to browse 300 pictures across 12 illustrated categories. Tap the paper to place one. For Magic, tap the preview in Style to compare 20 decorative brushes. Turn on **Random Size** to vary each mark from 25% to 100% of the size slider. It starts off. Set symmetry to reflect strokes horizontally, vertically or both.
 - **Tools** and **Style** float above the paper. Pin them separately, hide them with the arrows or tap their tabs to bring them back. More colors expands the swatches. Choose color opens the full picker.
 - Use + and − or the wheel to zoom. Select Pan and drag to move the paper. Fit resets the view. F11 toggles full screen, Esc exits full screen and F1 opens help.
 - Undo with Ctrl+Z and redo with Ctrl+Shift+Z. History holds up to 60 strokes or 192 MiB of snapshots.

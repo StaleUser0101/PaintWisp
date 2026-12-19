@@ -114,6 +114,45 @@ class Workspace(unittest.TestCase):
         self.assertTrue(self.w.isFullScreen())
         self.w.leave_fullscreen()
 
+    def test_magic_size_control(self):
+        box = next(w for w, tool in self.s.context.items()
+                   if tool == "Magic" and w != self.s.pickers["Magic"])
+        self.assertTrue(box.isHidden())
+        self.s.select("Magic")
+        QTest.qWait(100)
+        self.assertFalse(box.isChecked())
+        for width, height in ((1280, 800), (760, 500)):
+            self.w.resize(width, height)
+            QTest.qWait(60)
+            self.assertGreaterEqual(box.visibleRegion().boundingRect().height(), 42)
+            self.assertGreaterEqual(box.width(), box.minimumSizeHint().width())
+        device = QTest.createTouchDevice()
+        seq = QTest.touchEvent(box, device, False)
+        point = box.rect().center()
+        # Keep the target on screen even on a scaled virtual display.
+        if app.platformName() == "offscreen":
+            self.w.move(app.primaryScreen().geometry().center() - box.mapTo(self.w, point))
+            app.processEvents()
+        seq.press(0, point, box).commit()
+        seq.release(0, point, box).commit()
+        QTest.qWait(500)
+        self.assertTrue(self.s.drawing.random_size)
+        self.assertFalse(self.s.drawing.past)
+        seq = QTest.touchEvent(self.c, device, False)
+        seq.press(0, self.center, self.c).commit()
+        end = self.center + QPoint(60, 0)
+        seq.move(0, end, self.c).commit()
+        seq.release(0, end, self.c).commit()
+        QTest.qWait(60)
+        self.assertEqual(len(self.s.drawing.past), 1)
+        self.assertNotEqual(self.s.drawing.image, self.s.drawing.past[0])
+        self.s.select("Brush")
+        self.assertTrue(box.isHidden())
+        self.s.select("Magic")
+        app.processEvents()
+        QTest.mouseClick(box, Qt.LeftButton)
+        self.assertFalse(self.s.drawing.random_size)
+
     def test_touch(self):
         device = QTest.createTouchDevice()
         seq = QTest.touchEvent(self.c, device, False)
@@ -395,6 +434,52 @@ class Tools(unittest.TestCase):
                 self.assertFalse(image.isNull(), name)
                 seen.add(sha256(image.constBits()).digest())
             self.assertEqual(len(seen), len(names))
+
+    def test_magic_sizes(self):
+        from paintwisp.magic import EFFECTS, dab
+
+        sizes = []
+
+        def record(painter, *args):
+            sizes.append(abs(painter.transform().m11()))
+            dab(painter, *args)
+
+        d = Drawing(1024, 512)
+        d.tool = "Magic"
+        start, end = QPointF(80, 128), QPointF(460, 128)
+        with patch("paintwisp.raster.dab", record):
+            for width in (1, 5, 16, 128):
+                d.size = width
+                d.random_size = False
+                sizes.clear()
+                d.begin(start)
+                d.line(start, end)
+                self.assertEqual(set(sizes), {max(6, width)})
+                d.random_size = True
+                for effect in EFFECTS:
+                    d.effect = effect
+                    sizes.clear()
+                    with patch("random.getrandbits", return_value=123):
+                        d.begin(start)
+                        d.line(start, end)
+                    self.assertGreater(len(set(sizes[1:])), 1, effect)
+                    self.assertTrue(all(width / 4 <= x <= width for x in sizes))
+            d.size = 32
+            d.symmetry = "Four ways"
+            d.effect = "Bubbles"
+            before = d.image.copy()
+            d.begin(start)
+            sizes.clear()
+            with patch("random.Random.uniform", side_effect=[8, 32] * 4) as sample:
+                d.line(start, QPointF(160, 128))
+            sample.assert_called_with(8, 32)
+            self.assertEqual(sizes, [8, 32] * 4)
+            after = d.image.copy()
+            self.assertNotEqual(before, after)
+            d.history()
+            self.assertEqual(before, d.image)
+            d.history(True)
+            self.assertEqual(after, d.image)
 
     def test_effects(self):
         from hashlib import sha256

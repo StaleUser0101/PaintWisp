@@ -53,6 +53,11 @@ COLORS = (
 )
 
 
+class TouchCheckBox(QCheckBox):
+    def hitButton(self, point):
+        return self.rect().contains(point)
+
+
 class Panel(QFrame):
     def __init__(self, canvas, title, key, right=False):
         super().__init__(canvas)
@@ -202,6 +207,12 @@ class Studio(QWidget):
         filled.toggled.connect(lambda value: setattr(drawing, "filled", value))
         self.context[filled] = "Shape"
         body.addWidget(filled)
+        random_size = TouchCheckBox("Random Size")
+        random_size.setMinimumHeight(42)
+        random_size.setChecked(drawing.random_size)
+        random_size.toggled.connect(lambda value: setattr(drawing, "random_size", value))
+        self.context[random_size] = "Magic"
+        body.addWidget(random_size)
         self.words = QLineEdit()
         self.words.setPlaceholderText("Type, then tap paper")
         self.words.setAccessibleName("Text to draw")

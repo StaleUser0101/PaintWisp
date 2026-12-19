@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.0
+
+- Add Random Size to all 20 Magic brushes. Each mark varies from 25% to 100% of the selected size when enabled. Mirrored marks share the same size.
+- Keep taps on floating controls from drawing on the canvas.
+
 ## 0.1.0
 
 - Create preset and custom canvases and reopen recent PNG drawings from Home.

@@ -101,6 +101,7 @@ class Drawing:
         self.filled = False
         self.symmetry = MIRRORS[0]
         self.effect = EFFECTS[0]
+        self.random_size = False
         self.text = ""
         self.font = "Sans Serif"
         self.stamp = QImage()
@@ -231,7 +232,12 @@ class Drawing:
                 p.save()
                 p.translate(start + (end - start) * (pos / max(length, 0.001)))
                 if tool == "Magic":
-                    p.scale(max(6, width), max(6, width))
+                    size = (
+                        rng.uniform(width * 0.25, width)
+                        if self.random_size
+                        else max(6, width)
+                    )
+                    p.scale(size, size)
                     dab(p, self.effect, color, self.step + index, rng)
                 else:
                     radius = width if tool == "Spray" else width * 0.5
