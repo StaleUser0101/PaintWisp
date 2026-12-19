@@ -1,13 +1,15 @@
 pkgname=paintwisp
-pkgver=$(sed -n 's/^__version__ = "\(.*\)"$/\1/p' "$startdir/../paintwisp/__init__.py")
+pkgver=@VERSION@
 pkgrel=1
 pkgdesc='Offline drawing and coloring studio for children'
 arch=('x86_64')
 license=('MIT')
 depends=('python>=3.12' 'pyside6>=6.8' 'qt6-base' 'hicolor-icon-theme')
 options=('!debug' '!strip')
+source=("paintwisp-$pkgver.tar")
+sha256sums=('@SHA256@')
 
 package() {
-    cd "$startdir/.."
+    cd "$srcdir/paintwisp-$pkgver"
     bash packaging/install.sh "$pkgdir"
 }

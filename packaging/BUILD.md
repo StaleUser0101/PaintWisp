@@ -4,15 +4,19 @@ Start with a clean source checkout. The version comes from paintwisp/__init__.py
 
 ## Arch
 
-Use an up-to-date x86-64 build environment with base-devel. Install the dependencies listed in PKGBUILD or use a clean build environment with makepkg -d after verifying dependencies separately.
+Use Arch devtools with an up-to-date x86-64 clean chroot using the official core and extra repositories. The preparation script pins the local Git archive of HEAD and fills in the PKGBUILD template.
 
 ```sh
+set -eu
 export SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)
+build=$(mktemp -d)
+bash packaging/arch.sh "$build"
+(cd "$build" && extra-x86_64-build -- -T)
 mkdir -p dist
-(cd packaging && PKGDEST="$PWD/../dist" makepkg --clean)
+cp "$build"/paintwisp-*.pkg.tar.zst dist/
 ```
 
-The package uses the distribution's shared libraries. The checkout supplies the source directly.
+Inspect the package, including .BUILDINFO and .PKGINFO, then remove the temporary build directory. The package uses system libraries.
 
 ## Debian
 
