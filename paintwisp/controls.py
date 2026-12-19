@@ -1,5 +1,6 @@
 """Shared studio controls and artwork catalog."""
 
+from functools import lru_cache
 from pathlib import Path
 
 from PySide6.QtCore import QSize, Qt
@@ -176,6 +177,11 @@ class Sheet(QDialog):
         )
 
 
+@lru_cache(maxsize=24)
+def background_thumbnail(name):
+    return QImage(str(ART / ("thumb-" + name)))
+
+
 def choose(parent, title, names, side=142):
     dialog = Sheet(parent, title)
     dialog.selection = None
@@ -186,10 +192,11 @@ def choose(parent, title, names, side=142):
 
     items = []
     for index, name in enumerate(names):
-        item = tile("", name, lambda n=name: pick(n), side, side)
+        item = tile("", background_thumbnail(name), lambda n=name: pick(n), side, side)
         item.setAccessibleName(f"{title} {index + 1}")
         items.append(item)
     dialog.body.addWidget(scroll(Grid(items, side + 22)))
     dialog.body.addWidget(button("Back", dialog.reject))
     dialog.exec()
+    dialog.deleteLater()
     return dialog.selection

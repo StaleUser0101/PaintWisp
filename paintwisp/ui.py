@@ -90,15 +90,10 @@ class Window(QMainWindow):
             image = (
                 storage.read(path, importing=importing or template) if path else None
             )
-            if template:
-                if path.suffix == ".png":
-                    image = image.scaled(
-                        1448, 1448, Qt.IgnoreAspectRatio, Qt.SmoothTransformation
-                    )
-                else:
-                    image = image.scaled(
-                        1920, 1080, Qt.IgnoreAspectRatio, Qt.SmoothTransformation
-                    )
+            if template and path.suffix == ".png":
+                image = image.scaled(
+                    1448, 1448, Qt.IgnoreAspectRatio, Qt.SmoothTransformation
+                )
             if image is not None:
                 width, height = image.width(), image.height()
             drawing = Drawing(width, height, image)
