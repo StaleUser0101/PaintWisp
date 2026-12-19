@@ -178,10 +178,17 @@ class Workspace(unittest.TestCase):
         if app.platformName() == "offscreen":
             self.w.move(app.primaryScreen().geometry().center() - box.mapTo(self.w, point))
             app.processEvents()
+        for tap in (point, box.rect().center(), point):
+            seq.press(0, tap, box).commit()
+            seq.release(0, tap, box).commit()
+            QTest.qWait(170)
+        self.assertEqual(changes, [True, False, True])
+        drag = point - QPoint(0, 70)
         seq.press(0, point, box).commit()
-        seq.release(0, point, box).commit()
-        QTest.qWait(500)
-        self.assertEqual(changes, [True])
+        seq.move(0, drag, box).commit()
+        seq.release(0, drag, box).commit()
+        QTest.qWait(150)
+        self.assertEqual(changes, [True, False, True])
         if app.platformName() == "offscreen":
             self.w.move(app.primaryScreen().geometry().center() - self.c.mapTo(self.w, self.center))
             app.processEvents()

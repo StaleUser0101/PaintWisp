@@ -1,6 +1,7 @@
-from PySide6.QtCore import QRect, QSize, Qt
+from PySide6.QtCore import QEvent, QRect, QSize, Qt
 from PySide6.QtGui import QColor, QIcon, QImage, QPainter, QPixmap
 from PySide6.QtWidgets import (
+    QApplication,
     QButtonGroup,
     QCheckBox,
     QColorDialog,
@@ -61,8 +62,33 @@ class RandomSizeButton(QPushButton):
         super().__init__("Random Size")
         self.setCheckable(True)
         self.setFocusPolicy(Qt.StrongFocus)
+        self.setAttribute(Qt.WA_AcceptTouchEvents)
         self.setStyleSheet("padding-left: 39px; padding-right: 65px;")
         self.die = QIcon(str(ART / "dice.png"))
+
+    def event(self, event):
+        # Handle taps before Qt combines rapid touches into a mouse double-click.
+        kind = event.type()
+        if kind == QEvent.TouchBegin:
+            self.setDown(True)
+        elif kind == QEvent.TouchCancel:
+            self.setDown(False)
+        elif kind in (QEvent.TouchUpdate, QEvent.TouchEnd):
+            point = event.points()[0]
+            movement = point.position() - point.pressPosition()
+            if (
+                len(event.points()) != 1
+                or movement.manhattanLength() >= QApplication.startDragDistance()
+                or not self.rect().contains(point.position().toPoint())
+            ):
+                self.setDown(False)
+            if kind == QEvent.TouchEnd and self.isDown():
+                self.setDown(False)
+                self.click()
+        else:
+            return super().event(event)
+        event.accept()
+        return True
 
     def paintEvent(self, event):
         super().paintEvent(event)
