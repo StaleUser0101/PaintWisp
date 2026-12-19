@@ -1,5 +1,5 @@
-from PySide6.QtCore import QSize, Qt
-from PySide6.QtGui import QColor, QIcon, QImage, QPixmap
+from PySide6.QtCore import QRect, QSize, Qt
+from PySide6.QtGui import QColor, QIcon, QImage, QPainter, QPixmap
 from PySide6.QtWidgets import (
     QButtonGroup,
     QCheckBox,
@@ -10,6 +10,7 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QLineEdit,
+    QPushButton,
     QSlider,
     QVBoxLayout,
     QWidget,
@@ -53,9 +54,38 @@ COLORS = (
 )
 
 
-class TouchCheckBox(QCheckBox):
-    def hitButton(self, point):
-        return self.rect().contains(point)
+class RandomSizeButton(QPushButton):
+    """The switch and die are painted parts of a single checkable button."""
+
+    def __init__(self):
+        super().__init__("Random Size")
+        self.setCheckable(True)
+        self.setFocusPolicy(Qt.StrongFocus)
+        self.setStyleSheet("padding-left: 39px; padding-right: 65px;")
+        self.die = QIcon(str(ART / "dice.png"))
+
+    def paintEvent(self, event):
+        super().paintEvent(event)
+        on = self.isChecked()
+        with QPainter(self) as painter:
+            painter.setRenderHint(QPainter.Antialiasing)
+            mid = self.height() // 2
+            self.die.paint(painter, QRect(8, mid - 14, 28, 28))
+            track = QRect(self.width() - 62, mid - 12, 54, 24)
+            ink = QColor("#202343")
+            painter.setPen(Qt.NoPen if on else QColor("#adb4d3"))
+            painter.setBrush(Qt.white if on else ink)
+            painter.drawRoundedRect(track, 12, 12)
+            foreground = ink if on else QColor("white")
+            painter.setPen(Qt.NoPen)
+            painter.setBrush(foreground)
+            painter.drawEllipse(track.x() + (33 if on else 3), mid - 9, 18, 18)
+            font = painter.font()
+            font.setPixelSize(12)
+            painter.setFont(font)
+            painter.setPen(foreground)
+            label = track.adjusted(0, 0, -20, 0) if on else track.adjusted(20, 0, 0, 0)
+            painter.drawText(label, Qt.AlignCenter, "On" if on else "Off")
 
 
 class Panel(QFrame):
@@ -205,10 +235,9 @@ class Studio(QWidget):
         filled.toggled.connect(lambda value: setattr(drawing, "filled", value))
         self.context[filled] = "Shape"
         body.addWidget(filled)
-        random_size = TouchCheckBox("Random Size")
-        random_size.setMinimumHeight(42)
+        random_size = RandomSizeButton()
         random_size.setChecked(drawing.random_size)
-        random_size.toggled.connect(lambda value: setattr(drawing, "random_size", value))
+        random_size.toggled.connect(self.toggle_random_size)
         self.context[random_size] = "Magic"
         body.addWidget(random_size)
         self.words = QLineEdit()
@@ -227,13 +256,12 @@ class Studio(QWidget):
         self.size_label = QLabel()
         body.addWidget(self.size_label)
         slider = QSlider(Qt.Horizontal)
-        slider.setAccessibleName("Tool size")
+        self.slider = slider
         slider.setRange(1, 128)
         slider.setMinimumHeight(42)
         slider.valueChanged.connect(self.resize_tip)
         slider.setValue(drawing.size)
         body.addWidget(slider)
-        self.slider = slider
         self.colors = QWidget()
         color_controls = QVBoxLayout(self.colors)
         color_controls.setContentsMargins(0, 0, 0, 0)
@@ -305,6 +333,7 @@ class Studio(QWidget):
     def select(self, name):
         self.drawing.tool = name
         self.title.setText(name)
+        self.update_size_label()
         self.colors.setVisible(name != "Eraser")
         self.canvas.setCursor(Qt.OpenHandCursor if name == "Pan" else Qt.CrossCursor)
         for control, tool in self.context.items():
@@ -317,7 +346,17 @@ class Studio(QWidget):
 
     def resize_tip(self, size):
         self.drawing.size = size
-        self.size_label.setText(f"Size   {size}")
+        self.update_size_label()
+
+    def toggle_random_size(self, enabled):
+        self.drawing.random_size = enabled
+        self.update_size_label()
+
+    def update_size_label(self):
+        maximum = self.drawing.tool == "Magic" and self.drawing.random_size
+        label = "Maximum Size" if maximum else "Size"
+        self.size_label.setText(f"{label}   {self.drawing.size}")
+        self.slider.setAccessibleName(label)
 
     def pick(self):
         color = QColorDialog.getColor(self.drawing.color, self, "Choose a color")

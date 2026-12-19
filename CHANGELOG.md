@@ -2,7 +2,7 @@
 
 ## 0.2.0
 
-- Add Random Size to all 20 Magic brushes. Each mark varies from 25% to 100% of the selected size when enabled.
+- Add a Random Size switch to all 20 Magic brushes. Each mark varies from 25% to 100% of the selected size when enabled.
 - Restore all 24 backgrounds at 3840 × 2160 with cached previews.
 - Replace panel pin labels with red and yellow thumbtacks.
 - Hide color controls while erasing and preserve the selected drawing color.

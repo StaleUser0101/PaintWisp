@@ -114,6 +114,49 @@ class Workspace(unittest.TestCase):
         self.assertTrue(self.w.isFullScreen())
         self.w.leave_fullscreen()
 
+    def test_random_size_row(self):
+        from PySide6.QtGui import QAccessible
+        from paintwisp.studio import RandomSizeButton
+
+        s = self.s
+        s.select("Magic")
+        row = s.findChild(RandomSizeButton)
+        s.slider.setValue(127)
+        changes = []
+        row.toggled.connect(changes.append)
+        interface = QAccessible.queryAccessibleInterface(row)
+        self.assertEqual(interface.text(QAccessible.Name), "Random Size")
+        self.assertTrue(interface.state().checkable)
+        for theme in config.THEMES:
+            self.w.apply_theme(theme)
+            QTest.qWait(50)
+            self.assertEqual(row.width(), s.color.width())
+            self.assertGreaterEqual(row.width(), row.minimumSizeHint().width())
+            self.assertFalse(row.die.isNull())
+            for x in (15, row.width() // 2, row.width() - 12, 4):
+                count = len(changes)
+                QTest.mouseClick(row, Qt.LeftButton, pos=QPoint(x, row.height() // 2))
+                self.assertEqual(len(changes), count + 1)
+                enabled = bool(len(changes) % 2)
+                self.assertEqual(interface.state().checked, enabled)
+                self.assertEqual(s.drawing.random_size, enabled)
+                label = "Maximum Size" if enabled else "Size"
+                self.assertEqual(s.size_label.text(), f"{label}   127")
+                self.assertEqual(s.slider.accessibleName(), label)
+                self.assertEqual(s.slider.value(), 127)
+        row.setFocus()
+        QTest.keyClick(row, Qt.Key_Space)
+        self.assertTrue(s.drawing.random_size)
+        s.slider.setValue(128)
+        self.assertEqual(s.size_label.text(), "Maximum Size   128")
+        s.select("Brush")
+        self.assertEqual(s.size_label.text(), "Size   128")
+        s.select("Magic")
+        self.assertEqual(s.size_label.text(), "Maximum Size   128")
+        QTest.keyClick(row, Qt.Key_Space)
+        self.assertFalse(s.drawing.random_size)
+        self.assertFalse(s.drawing.past)
+
     def test_magic_size_control(self):
         box = next(w for w, tool in self.s.context.items()
                    if tool == "Magic" and w != self.s.pickers["Magic"])
@@ -128,7 +171,9 @@ class Workspace(unittest.TestCase):
             self.assertGreaterEqual(box.width(), box.minimumSizeHint().width())
         device = QTest.createTouchDevice()
         seq = QTest.touchEvent(box, device, False)
-        point = box.rect().center()
+        changes = []
+        box.toggled.connect(changes.append)
+        point = QPoint(box.width() - 20, box.height() // 2)
         # Keep the target on screen even on a scaled virtual display.
         if app.platformName() == "offscreen":
             self.w.move(app.primaryScreen().geometry().center() - box.mapTo(self.w, point))
@@ -136,6 +181,10 @@ class Workspace(unittest.TestCase):
         seq.press(0, point, box).commit()
         seq.release(0, point, box).commit()
         QTest.qWait(500)
+        self.assertEqual(changes, [True])
+        if app.platformName() == "offscreen":
+            self.w.move(app.primaryScreen().geometry().center() - self.c.mapTo(self.w, self.center))
+            app.processEvents()
         self.assertTrue(self.s.drawing.random_size)
         self.assertFalse(self.s.drawing.past)
         seq = QTest.touchEvent(self.c, device, False)
