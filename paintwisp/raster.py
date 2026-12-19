@@ -28,7 +28,6 @@ TOOLS = (
     "Pan",
 )
 SHAPES = ("Rectangle", "Oval", "Triangle", "Diamond", "Star", "Hexagon")
-MIRRORS = ("Off", "Left + right", "Top + bottom", "Four ways")
 
 
 def flood(image, point, color):
@@ -99,7 +98,6 @@ class Drawing:
         self.size = 16
         self.shape = SHAPES[0]
         self.filled = False
-        self.symmetry = MIRRORS[0]
         self.effect = EFFECTS[0]
         self.random_size = False
         self.text = ""
@@ -133,32 +131,14 @@ class Drawing:
             start = self.origin
         if self.tool in ("Stamp", "Text", "Fill") and start != end:
             return
-        horizontal = self.symmetry in (MIRRORS[1], MIRRORS[3])
-        vertical = self.symmetry in (MIRRORS[2], MIRRORS[3])
-        # All mirrored copies of a textured brush use the same particle positions.
-        seed = (
-            random.getrandbits(32)
-            if self.tool in ("Magic", "Crayon", "Spray")
-            else None
-        )
-        for sx in [1, -1] if horizontal else [1]:
-            for sy in [1, -1] if vertical else [1]:
-                dx = self.image.width() if sx < 0 else 0
-                dy = self.image.height() if sy < 0 else 0
-                if self.tool == "Fill":
-                    flood(
-                        self.image,
-                        QPointF(dx + sx * start.x(), dy + sy * start.y()),
-                        self.color,
-                    )
-                    continue
-                with QPainter(self.image) as p:
-                    p.translate(dx, dy)
-                    p.scale(sx, sy)
-                    self.paint(
-                        p, start, end, random.Random(seed) if seed is not None else None
-                    )
-        if self.tool in ("Magic", "Crayon", "Spray"):
+        textured = self.tool in ("Magic", "Crayon", "Spray")
+        if self.tool == "Fill":
+            flood(self.image, start, self.color)
+        else:
+            rng = random.Random(random.getrandbits(32)) if textured else None
+            with QPainter(self.image) as painter:
+                self.paint(painter, start, end, rng)
+        if textured:
             self.remaining = (
                 self.remaining - math.hypot(end.x() - start.x(), end.y() - start.y())
             ) % self.spacing()

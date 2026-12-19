@@ -19,7 +19,7 @@ from . import config
 from .canvas import Canvas
 from .controls import ART, button, label, scroll, tile
 from .pickers import Library, StylePicker, show_sample
-from .raster import MIRRORS, TOOLS
+from .raster import TOOLS
 
 COLORS = (
     "#211837",
@@ -73,9 +73,15 @@ class Panel(QFrame):
         header.addWidget(label(title))
         header.addStretch()
         self.pin = button(
-            "Pin", lambda: config.preferences().setValue(key, self.pin.isChecked())
+            "", lambda: config.preferences().setValue(key, self.pin.isChecked())
         )
         self.pin.setAccessibleName("Pin " + title)
+        self.pin.setToolTip("Pin " + title)
+        icon = QIcon()
+        icon.addFile(str(ART / "unpinned.png"), QSize(), QIcon.Normal, QIcon.Off)
+        icon.addFile(str(ART / "pinned.png"), QSize(), QIcon.Normal, QIcon.On)
+        self.pin.setIcon(icon)
+        self.pin.setIconSize(QSize(34, 34))
         self.pin.setCheckable(True)
         self.pin.setChecked(config.preferences().value(key, False, type=bool))
         header.addWidget(self.pin)
@@ -176,14 +182,6 @@ class Studio(QWidget):
             self.group.addButton(item)
             grid.addWidget(item, i // 3, i % 3)
         self.panel.body.addLayout(grid)
-        self.mirror = QComboBox()
-        self.mirror.addItems(list(MIRRORS))
-        self.mirror.setAccessibleName("Symmetry")
-        self.mirror.currentTextChanged.connect(
-            lambda text: setattr(drawing, "symmetry", text)
-        )
-        self.panel.body.addWidget(label("Symmetry"))
-        self.panel.body.addWidget(self.mirror)
         body = self.options.body
         self.title = label(drawing.tool)
         body.addWidget(self.title)
@@ -236,8 +234,13 @@ class Studio(QWidget):
         slider.setValue(drawing.size)
         body.addWidget(slider)
         self.slider = slider
+        self.colors = QWidget()
+        color_controls = QVBoxLayout(self.colors)
+        color_controls.setContentsMargins(0, 0, 0, 0)
+        color_controls.setSpacing(body.spacing())
+        body.addWidget(self.colors)
         self.color = button("Choose color", self.pick)
-        body.addWidget(self.color)
+        color_controls.addWidget(self.color)
         self.swatch(drawing.color)
         palette = QGridLayout()
         palette.setSpacing(5)
@@ -254,10 +257,10 @@ class Studio(QWidget):
                 self.extra.append(chip)
                 chip.hide()
             palette.addWidget(chip, i // 4, i % 4)
-        body.addLayout(palette)
+        color_controls.addLayout(palette)
         self.more = button("More colors", self.expand)
         self.more.setCheckable(True)
-        body.addWidget(self.more)
+        color_controls.addWidget(self.more)
         self.canvas.changed.connect(self.refresh)
         self.canvas.started.connect(self.hide_panels)
         self.select("Brush")
@@ -302,6 +305,7 @@ class Studio(QWidget):
     def select(self, name):
         self.drawing.tool = name
         self.title.setText(name)
+        self.colors.setVisible(name != "Eraser")
         self.canvas.setCursor(Qt.OpenHandCursor if name == "Pan" else Qt.CrossCursor)
         for control, tool in self.context.items():
             control.setVisible(tool == name)

@@ -242,6 +242,91 @@ class Workspace(unittest.TestCase):
         self.assertFalse(draft.exists())
         storage.recent()[0].unlink()
 
+    def test_background_browser(self):
+        from PySide6.QtCore import QSize, QTimer
+        from paintwisp.controls import Grid, background_thumbnail
+
+        self.w.home()
+        background_thumbnail.cache_clear()
+
+        def pick():
+            dialog = app.activeModalWidget()
+            grid = dialog.findChild(Grid)
+            grid.items[-1].click()
+
+        QTimer.singleShot(100, pick)
+        self.w.centralWidget().template(False)
+        drawing = self.w.studio.drawing
+        self.assertEqual(drawing.image.size(), QSize(3840, 2160))
+        self.assertEqual(background_thumbnail.cache_info().currsize, 24)
+        for i in range(24):
+            thumbnail = background_thumbnail(f"bg{i}.jpg")
+            self.assertEqual(thumbnail.size(), QSize(320, 180))
+        self.assertEqual(background_thumbnail.cache_info().hits, 24)
+        drawing.tool = "Magic"
+        drawing.random_size = True
+        drawing.begin(QPointF(300, 300))
+        self.assertNotEqual(drawing.image, drawing.past[-1])
+        drawing.history()
+        self.assertFalse(drawing.dirty)
+
+    def test_eraser_and_legacy_settings(self):
+        settings = config.preferences()
+        settings.setValue("symmetry", "Four ways")
+        self.addCleanup(settings.remove, "symmetry")
+        self.w.open_art(400, 300)
+        s = self.w.studio
+        color = QColor("#d03180")
+        s.swatch(color)
+        s.more.click()
+        d = s.drawing
+        point = QPointF(100, 80)
+        d.begin(point)
+        self.assertEqual(d.image.pixelColor(300, 220), QColor("white"))
+        s.select("Eraser")
+        app.processEvents()
+        self.assertTrue(s.slider.isVisible())
+        for control in (s.color, s.more, *s.extra):
+            self.assertFalse(control.isVisible())
+        s.slider.setValue(32)
+        d.begin(point)
+        self.assertEqual(d.image.pixelColor(100, 80), QColor("white"))
+        d.history()
+        self.assertEqual(d.image.pixelColor(100, 80), color)
+        d.history(True)
+        self.assertEqual(d.image.pixelColor(100, 80), QColor("white"))
+        s.select("Brush")
+        self.assertTrue(s.extra[0].isVisible())
+        self.assertEqual(d.color, color)
+        d.begin(QPointF(20, 20))
+        self.assertEqual(d.image.pixelColor(20, 20), color)
+
+    def test_pin_touch(self):
+        device = QTest.createTouchDevice()
+        for panel in (self.s.panel, self.s.options):
+            pin = panel.pin
+            self.assertFalse(pin.icon().isNull())
+            self.assertFalse(pin.isChecked())
+            point = pin.rect().center()
+            if app.platformName() == "offscreen":
+                self.w.move(app.primaryScreen().geometry().center() - pin.mapTo(self.w, point))
+            QTest.qWait(100)
+            off = pin.grab().toImage()
+            touch = QTest.touchEvent(pin, device, False)
+            touch.press(0, point, pin).commit()
+            touch.release(0, point, pin).commit()
+            QTest.qWait(150)
+            self.assertTrue(pin.isChecked())
+            self.assertTrue(config.preferences().value(panel.key, type=bool))
+            self.assertNotEqual(off, pin.grab().toImage())
+            self.assertFalse(self.s.drawing.past)
+            self.s.hide_panels()
+            self.assertTrue(panel.isVisible())
+            pin.click()
+            self.assertFalse(config.preferences().value(panel.key, type=bool))
+            self.s.panel.toggle(True)
+            self.s.options.toggle(True)
+
     def test_panels(self):
         self.s.options.pin.setChecked(True)
         rect = self.c.target()
@@ -432,6 +517,8 @@ class Tools(unittest.TestCase):
             for name in names:
                 image = QImage(str(ART / name))
                 self.assertFalse(image.isNull(), name)
+                if name.startswith("bg"):
+                    self.assertEqual((image.width(), image.height()), (3840, 2160))
                 seen.add(sha256(image.constBits()).digest())
             self.assertEqual(len(seen), len(names))
 
@@ -465,15 +552,14 @@ class Tools(unittest.TestCase):
                     self.assertGreater(len(set(sizes[1:])), 1, effect)
                     self.assertTrue(all(width / 4 <= x <= width for x in sizes))
             d.size = 32
-            d.symmetry = "Four ways"
             d.effect = "Bubbles"
             before = d.image.copy()
             d.begin(start)
             sizes.clear()
-            with patch("random.Random.uniform", side_effect=[8, 32] * 4) as sample:
+            with patch("random.Random.uniform", side_effect=[8, 32]) as sample:
                 d.line(start, QPointF(160, 128))
             sample.assert_called_with(8, 32)
-            self.assertEqual(sizes, [8, 32] * 4)
+            self.assertEqual(sizes, [8, 32])
             after = d.image.copy()
             self.assertNotEqual(before, after)
             d.history()
@@ -528,14 +614,11 @@ class Tools(unittest.TestCase):
             d.history()
             self.assertFalse(d.dirty)
 
-    def test_mirror_fill_pick(self):
+    def test_fill_pick(self):
         d = Drawing(200, 200)
-        d.symmetry = "Four ways"
         d.begin(QPointF(40, 40))
-        for x in (40, 160):
-            for y in (40, 160):
-                self.assertEqual(d.image.pixelColor(x, y), d.color)
-        d.symmetry = "Off"
+        self.assertEqual(d.image.pixelColor(40, 40), d.color)
+        self.assertEqual(d.image.pixelColor(160, 160), QColor("white"))
         d.tool = "Fill"
         d.color = QColor("red")
         d.begin(QPointF(100, 100))

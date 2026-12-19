@@ -1,6 +1,8 @@
 ## PaintWisp v0.2.0
 
-In Magic, turn on **Random Size** in Style to vary marks throughout a stroke. All 20 effects use the slider as the maximum and vary down to a quarter of that size. Mirrored marks match. Leave the checkbox off for the original brush behavior.
+In Magic, turn on **Random Size** in Style to vary marks throughout a stroke. All 20 effects use the slider as the maximum and vary down to a quarter of that size. Leave the checkbox off for the original brush behavior.
+
+Choose from 24 restored 4K backgrounds. Red upright thumbtacks keep panels open. Yellow angled thumbtacks allow auto-hide. Eraser shows size controls and remembers your color. Symmetry has been removed.
 
 ### Install
 
