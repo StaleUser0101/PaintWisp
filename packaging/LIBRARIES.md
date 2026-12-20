@@ -1,4 +1,4 @@
-# PaintWisp 0.2.0 Debian library sources
+# PaintWisp 0.3.0 Debian library sources
 
 From the extracted library archive, check the original upstream distributions and unpack them in a fresh directory.
 

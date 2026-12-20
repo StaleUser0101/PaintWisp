@@ -3,7 +3,7 @@ pkgver=@VERSION@
 pkgrel=1
 pkgdesc='Offline drawing and coloring studio for children'
 arch=('x86_64')
-license=('MIT')
+license=('MIT' 'OFL-1.1')
 depends=('python>=3.12' 'pyside6>=6.8' 'qt6-base' 'hicolor-icon-theme')
 options=('!debug' '!strip')
 source=("paintwisp-$pkgver.tar")

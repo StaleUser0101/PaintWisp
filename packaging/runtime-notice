@@ -22,8 +22,8 @@ Shiboken adapts Python 3.7.0 buffer protocol and signature support code
 for Qt for Python. PaintWisp made no further changes to that code.
 
 For matching library sources and build instructions at no charge, select
-PaintWisp-0.2.0-library-sources.tar.xz beside the Debian download at
-https://github.com/StaleUser0101/PaintWisp/releases/tag/v0.2.0
+PaintWisp-0.3.0-library-sources.tar.xz beside the Debian download at
+https://github.com/StaleUser0101/PaintWisp/releases/tag/v0.3.0
 For source access assistance use the repository's Issues page.
 
 Source archive locations for the corresponding unmodified releases:
