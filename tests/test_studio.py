@@ -298,6 +298,104 @@ class Workspace(unittest.TestCase):
         self.assertFalse(draft.exists())
         storage.recent()[0].unlink()
 
+    def test_fonts_and_effects(self):
+        from paintwisp.lettering import FAMILIES, STYLES, load_family
+        from paintwisp.controls import ART
+
+        d = Drawing(480, 200)
+        d.tool, d.text, d.size = "Text", "Happy!", 24
+        d.image.fill(QColor("#beddf0"))
+        paper = d.image.copy()
+        names = set()
+        for group in FAMILIES.values():
+            self.assertEqual(len(group), 4)
+            for name in group:
+                self.assertEqual(load_family(name), name)
+                folder = ART.parent / "fonts" / name.lower().replace(" ", "")
+                self.assertIn("OPEN FONT LICENSE Version 1.1", (folder / "OFL.txt").read_text())
+                names.add(name)
+                d.font = name
+                d.begin(QPointF(25, 125))
+                self.assertNotEqual(d.image, paper)
+                d.history()
+        self.assertEqual(len(names), 20)
+        results = []
+        d.font = "Lilita One"
+        for style in STYLES:
+            d.text_style = style
+            d.begin(QPointF(25, 125))
+            self.assertNotIn(d.image, results)
+            self.assertNotEqual(d.image, paper)
+            results.append(d.image.copy())
+            d.history()
+            self.assertEqual(d.image, paper)
+            d.history(True)
+            self.assertEqual(d.image, results[-1])
+            d.history()
+        self.assertEqual(len(results), 6)
+        self.assertIn(b"\xff" * 4, bytes(results[-1].bits()))
+
+    def test_text_preview_and_placement(self):
+        from PySide6.QtCore import QTimer
+        from paintwisp.controls import Grid
+
+        self.s.select("Text")
+        d = self.s.drawing
+        self.s.words.setText("Hi!")
+        before = self.s.text_preview.pixmap().toImage()
+        self.s.slider.setValue(10)
+        self.assertNotEqual(before, self.s.text_preview.pixmap().toImage())
+        self.s.swatch(QColor("red"))
+
+        def pick_font():
+            dialog = app.activeModalWidget()
+            dialog.group.button(1).click()
+            dialog.content.widget().items[2].click()
+
+        QTimer.singleShot(60, pick_font)
+        self.s.font_button.click()
+        self.assertEqual(d.font, "Lilita One")
+        QTimer.singleShot(60, lambda: app.activeModalWidget().findChild(Grid).items[5].click())
+        self.s.style_button.click()
+        self.assertEqual(d.text_style, "Sticker")
+        self.assertFalse(d.past)
+        self.assertFalse(d.dirty)
+        device = QTest.createTouchDevice()
+        seq = QTest.touchEvent(self.c, device, False)
+        seq.press(0, self.center, self.c).commit()
+        seq.release(0, self.center, self.c).commit()
+        QTest.qWait(80)
+        self.assertEqual(len(d.past), 1)
+        self.assertIn(QColor("red"), [d.image.pixelColor(x, y)
+                      for x in range(200, 250) for y in range(120, 150)])
+        self.s.history()
+        self.w.home()
+        self.w.open_art(400, 300)
+        self.assertEqual(self.w.studio.drawing.font, "Lilita One")
+
+    def test_background_categories(self):
+        from paintwisp.pickers import Backgrounds
+
+        picker = Backgrounds(self.w)
+        picker.show()
+        QTest.qWait(80)
+        self.assertEqual(picker.group.checkedButton().text(), "All")
+        grid = picker.content.widget()
+        names = [item.text() for item in grid.items]
+        self.assertEqual(len(set(names)), 24)
+        for width in (1100, 610, 760):
+            picker.resize(width, 440)
+            QTest.qWait(50)
+            self.assertEqual(picker.content.horizontalScrollBar().maximum(), 0)
+            self.assertLessEqual(grid.items[-1].geometry().bottom(), grid.height())
+        grouped = []
+        for index in range(1, len(picker.group.buttons())):
+            picker.group.button(index).click()
+            grouped.extend(item.text() for item in picker.content.widget().items)
+        self.assertCountEqual(grouped, names)
+        picker.reject()
+        picker.deleteLater()
+
     def test_background_browser(self):
         from PySide6.QtCore import QSize, QTimer
         from paintwisp.controls import Grid, background_thumbnail
@@ -538,8 +636,14 @@ class Workspace(unittest.TestCase):
             sequence.release(0, point, item).commit()
             QTest.qWait(400)
 
-        for pages, expected in ((True, "page12.png"), (False, "Birds0.png")):
-            picker = Library(self.s, pages=pages)
+        from paintwisp.pickers import Backgrounds, Fonts
+
+        for picker, expected in (
+            (Library(self.s, pages=True), "page12.png"),
+            (Library(self.s), "Birds0.png"),
+            (Backgrounds(self.s), "bg1.jpg"),
+            (Fonts(self.s, self.s.drawing), "Fredoka"),
+        ):
             picker.show()
             self.assertTrue(QTest.qWaitForWindowExposed(picker))
             QTest.qWait(180)

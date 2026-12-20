@@ -18,8 +18,8 @@ from PySide6.QtWidgets import (
 )
 
 from . import __version__, config, storage
-from .controls import ART, Grid, Sheet, button, choose, label, picture, scroll, tile
-from .pickers import Library
+from .controls import ART, Grid, Sheet, button, label, picture, scroll, tile
+from .pickers import Backgrounds, Library
 
 
 class Sizes(Sheet):
@@ -153,13 +153,10 @@ class Home(QWidget):
             self.main.open_art(*(f.value() for f in sizes.dimensions))
 
     def template(self, pages):
-        if pages:
-            library = Library(self, pages=True)
-            library.exec()
-            choice = library.selection
-            library.deleteLater()
-        else:
-            choice = choose(self, "Backgrounds", [f"bg{i}.jpg" for i in range(24)])
+        library = Library(self, pages=True) if pages else Backgrounds(self)
+        library.exec()
+        choice = library.selection
+        library.deleteLater()
         if choice:
             self.main.open_art(path=ART / choice, template=True)
 

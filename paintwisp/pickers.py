@@ -3,10 +3,11 @@
 from random import Random
 
 from PySide6.QtCore import QPointF, QRectF, QSize, Qt
-from PySide6.QtGui import QColor, QIcon, QImage, QPainter, QPixmap
+from PySide6.QtGui import QColor, QIcon, QImage, QPainter, QPainterPath, QPixmap
 from PySide6.QtWidgets import QButtonGroup, QHBoxLayout, QVBoxLayout, QWidget
 
-from .controls import ART, CATEGORIES, Grid, Sheet, button, scroll, tile
+from .controls import ART, CATEGORIES, Grid, Sheet, background_thumbnail, button, scroll, tile
+from .lettering import FAMILIES, STYLES, preview
 from .magic import EFFECTS, dab
 from .raster import SHAPES, Drawing
 
@@ -65,17 +66,15 @@ def sample(name):
     return image
 
 
-class Library(Sheet):
+class Browser(Sheet):
     """Keep categories visible while browsing one small group of pictures."""
 
-    def __init__(self, parent, pages=False, current=None):
-        super().__init__(parent, "Coloring Pages" if pages else "Stamps")
+    def __init__(self, parent, title, categories, selected=0, width=960, height=690):
+        super().__init__(parent, title)
         self.selection = None
-        self.pages = pages
-        self.current = current
         self.resize(
-            min(parent.window().width() - 40, 960),
-            min(parent.window().height() - 40, 690),
+            min(parent.window().width() - 40, width),
+            min(parent.window().height() - 40, height),
         )
         row = QHBoxLayout()
         self.body.addLayout(row, 1)
@@ -85,8 +84,6 @@ class Library(Sheet):
         column.setContentsMargins(1, 2, 4, 2)
         column.setAlignment(Qt.AlignTop)
         self.group = QButtonGroup(self)
-        categories = BOOKS if pages else [(name, name + "0") for name in CATEGORIES]
-        selected = 0
         for index, (name, cover) in enumerate(categories):
             chip = button(name, lambda i=index: self.browse(i))
             chip.setIcon(QIcon(str(ART / f"{cover}.png")))
@@ -97,8 +94,6 @@ class Library(Sheet):
             chip.setStyleSheet("QPushButton { text-align:left; padding-left:6px; }")
             self.group.addButton(chip, index)
             column.addWidget(chip)
-            if current and current.startswith(name):
-                selected = index
         sidebar = scroll(rail)
         sidebar.setFixedWidth(max(176, rail.sizeHint().width() + 22))
         row.addWidget(sidebar)
@@ -111,6 +106,20 @@ class Library(Sheet):
     def showEvent(self, event):
         super().showEvent(event)
         self.sidebar.ensureWidgetVisible(self.group.checkedButton())
+
+    def pick(self, name):
+        self.selection = name
+        self.accept()
+
+
+class Library(Browser):
+    def __init__(self, parent, pages=False, current=None):
+        self.pages = pages
+        self.current = current
+        categories = BOOKS if pages else [(name, name + "0") for name in CATEGORIES]
+        selected = next((i for i, (name, _) in enumerate(categories)
+                         if current and current.startswith(name)), 0)
+        super().__init__(parent, "Coloring Pages" if pages else "Stamps", categories, selected)
 
     def browse(self, index):
         chip = self.group.button(index)
@@ -138,6 +147,115 @@ class Library(Sheet):
         self.content.verticalScrollBar().setValue(0)
         if self.current in names:
             self.content.ensureWidgetVisible(items[names.index(self.current)])
+
+
+
+SCENES = (
+    "Coral Reef", "Moonlit Desert", "Mushroom Grove", "Snowy Peaks",
+    "Palm Beach", "Sunny Farm", "Galaxy Glow", "Cherry Blossoms",
+    "Autumn Trail", "Hidden Lagoon", "Castle Valley", "City Sunset",
+    "Northern Lights", "Candy Hills", "Pirate Cove", "Campfire Stars",
+    "Jungle Falls", "Wildflower Meadow", "Volcano Island", "Cloud Kingdom",
+    "Red Rock Canyon", "Cozy Cottage", "Sunken Ship", "Moon Walk",
+)
+PLACES = (
+    ("All", "icon", range(len(SCENES))),
+    ("Wild places", "Plants0", (1, 3, 8, 16, 18, 20)),
+    ("By the sea", "Ocean0", (0, 4, 9, 14, 22)),
+    ("Make-believe", "Fantasy2", (2, 10, 13, 19, 21)),
+    ("Day trips", "Vehicles4", (5, 7, 11, 17)),
+    ("Starry skies", "Space1", (6, 12, 15, 23)),
+)
+
+
+class LandscapeGrid(Grid):
+    """Grow each preview to fill its column up to the cached resolution."""
+
+    def reflow(self):
+        available = self.width() - 18
+        self.cell = 224 if available < 548 else 274
+        columns = max(1, available // self.cell)
+        width = min(320, max(184, available // columns - 34))
+        height = round(width * 9 / 16)
+        size = QSize(width, height)
+        if self.items[0].iconSize() != size:
+            for item in self.items:
+                item.setIconSize(size)
+                item.setMinimumHeight(height + 44)
+        super().reflow()
+        self.setMinimumHeight(self.grid.minimumSize().height())
+
+
+class Backgrounds(Browser):
+    def __init__(self, parent):
+        super().__init__(parent, "Backgrounds", [(n, art) for n, art, _ in PLACES], width=1140, height=730)
+
+    def browse(self, index):
+        self.group.button(index).setChecked(True)
+        items = []
+        clip = QPainterPath()
+        clip.addRoundedRect(QRectF(0, 0, 320, 180), 16, 16)
+        for i in PLACES[index][2]:
+            name = f"bg{i}.jpg"
+            image = QImage(320, 180, QImage.Format_ARGB32_Premultiplied)
+            image.fill(Qt.transparent)
+            with QPainter(image) as painter:
+                painter.setRenderHint(QPainter.Antialiasing)
+                painter.setClipPath(clip)
+                painter.drawImage(0, 0, background_thumbnail(name))
+            item = tile(SCENES[i], image, lambda n=name: self.pick(n), 240, 135)
+            item.setAccessibleName(SCENES[i])
+            item.setCheckable(True)
+            item.setStyleSheet("QToolButton {padding:6px; border-radius:18px;}"
+                               "QToolButton:hover,QToolButton:focus {border:3px solid #ffae22}")
+            items.append(item)
+        grid = LandscapeGrid(items, 274)
+        grid.grid.setSpacing(12)
+        grid.grid.setAlignment(Qt.AlignTop | Qt.AlignHCenter)
+        grid.setMinimumHeight(grid.grid.minimumSize().height())
+        self.content.setWidget(grid)
+        self.content.verticalScrollBar().setValue(0)
+
+
+class Fonts(Browser):
+    def __init__(self, parent, drawing):
+        self.drawing = drawing
+        categories = list(zip(FAMILIES, ("tools11", "Animals0", "tools1", "Fantasy2", "Music0")))
+        selected = next((i for i, group in enumerate(FAMILIES.values())
+                         if drawing.font in group), 0)
+        super().__init__(parent, "Choose a font", categories, selected, 780, 435)
+
+    def browse(self, index):
+        chip = self.group.button(index)
+        chip.setChecked(True)
+        items = []
+        for name in FAMILIES[chip.text()]:
+            image = preview(self.drawing.text.strip()[:12] or "Hello!", name,
+                            "Normal", QColor("#4927a2"), 52, 208, 90)
+            item = tile(name, image, lambda n=name: self.pick(n), 208, 90)
+            item.setCheckable(True)
+            item.setChecked(name == self.drawing.font)
+            items.append(item)
+        grid = Grid(items, 236)
+        grid.grid.setAlignment(Qt.AlignTop | Qt.AlignHCenter)
+        self.content.setWidget(grid)
+
+
+class TextStyles(Sheet):
+    def __init__(self, parent, drawing):
+        super().__init__(parent, "Choose a text style")
+        self.resize(min(self.width(), 730), min(self.height(), 470))
+        items = []
+        for name in STYLES:
+            image = preview("Wow!", drawing.font, name, drawing.color, 66)
+            item = tile(name, image, lambda n=name: self.pick(n), 192, 100)
+            item.setCheckable(True)
+            item.setChecked(name == drawing.text_style)
+            items.append(item)
+        grid = Grid(items, 216)
+        grid.grid.setAlignment(Qt.AlignTop | Qt.AlignHCenter)
+        self.body.addWidget(scroll(grid))
+        self.body.addWidget(button("Back", self.reject))
 
     def pick(self, name):
         self.selection = name

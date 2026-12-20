@@ -64,7 +64,7 @@ class Window(QMainWindow):
             self,
             "Drawing help",
             "Tap or drag to draw. Select a tool, then open Style to change its settings. "
-            "Type text before placing it. Choose Pan to move the paper. Fit centers it. "
+            "For Text, type in Style, preview a font and effect, then tap the paper. Choose Pan to move the paper. Fit centers it. "
             "Pin each panel separately.\n\nCtrl+Z undoes, Ctrl+Shift+Z redoes. "
             "Ctrl+S saves a new PNG in Pictures/PaintWisp. Output exports or prints. "
             "F11 toggles full screen and Esc leaves it.",

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.0 (unreleased)
+
+- Browse all 24 backgrounds by name or illustrated category in a responsive landscape grid.
+- Preview text with 20 offline fonts, six effects, size and color before placing it. Keep the chosen font across drawings for the session.
+
 ## 0.2.0
 
 - Add a Random Size switch to all 20 Magic brushes. Each mark varies from 25% to 100% of the selected size when enabled.

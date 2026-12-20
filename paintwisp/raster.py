@@ -5,9 +5,10 @@ import random
 import re
 
 from PySide6.QtCore import QPoint, QPointF, QRectF, Qt
-from PySide6.QtGui import QColor, QFont, QImage, QPainter, QPen, QPolygonF
+from PySide6.QtGui import QColor, QImage, QPainter, QPen, QPolygonF
 
 from .config import LIMIT
+from .lettering import FAMILIES, STYLES, lettering, paint_text
 from .magic import EFFECTS, dab, polygon
 
 TOOLS = (
@@ -101,7 +102,8 @@ class Drawing:
         self.effect = EFFECTS[0]
         self.random_size = False
         self.text = ""
-        self.font = "Sans Serif"
+        self.font = FAMILIES["Classic"][0]
+        self.text_style = STYLES[0]
         self.stamp = QImage()
         self.step = 0
 
@@ -193,10 +195,9 @@ class Drawing:
                     )
                 )
         elif tool == "Text":
-            font = QFont(self.font)
-            font.setPixelSize(max(12, width * 3))
-            p.setFont(font)
-            p.drawText(start, self.text)
+            pixels = max(12, width * 3)
+            path = lettering(self.text, self.font, pixels)
+            paint_text(p, path.translated(start), pixels, color, self.text_style)
         elif tool == "Stamp":
             side = max(32, width * 8)
             p.setRenderHint(QPainter.SmoothPixmapTransform)

@@ -5,7 +5,6 @@ from PySide6.QtWidgets import (
     QButtonGroup,
     QCheckBox,
     QColorDialog,
-    QComboBox,
     QFrame,
     QGridLayout,
     QHBoxLayout,
@@ -20,7 +19,8 @@ from PySide6.QtWidgets import (
 from . import config
 from .canvas import Canvas
 from .controls import ART, button, label, scroll, tile
-from .pickers import Library, StylePicker, show_sample
+from .lettering import preview
+from .pickers import Fonts, TextStyles, Library, StylePicker, show_sample
 from .raster import TOOLS
 
 COLORS = (
@@ -250,12 +250,6 @@ class Studio(QWidget):
             self.pickers[tool] = control
             body.addWidget(control)
             self.context[control] = tool
-        menu = QComboBox()
-        menu.setAccessibleName("Text options")
-        menu.addItems(["Sans Serif", "Serif", "Monospace"])
-        menu.currentTextChanged.connect(lambda value: setattr(drawing, "font", value))
-        body.addWidget(menu)
-        self.context[menu] = "Text"
         filled = QCheckBox("Filled shape")
         filled.setMinimumHeight(42)
         filled.toggled.connect(lambda value: setattr(drawing, "filled", value))
@@ -270,9 +264,18 @@ class Studio(QWidget):
         self.words.setPlaceholderText("Type, then tap paper")
         self.words.setAccessibleName("Text to draw")
         self.words.setMaxLength(120)
-        self.words.textChanged.connect(lambda value: setattr(drawing, "text", value))
+        drawing.font = getattr(window, "session_font", drawing.font)
+        self.text_preview = QLabel()
+        self.text_preview.setAlignment(Qt.AlignCenter)
+        self.text_preview.setAccessibleName("Text preview")
+        self.font_button = button("", lambda: self.choose_text(Fonts, "font"))
+        self.style_button = button("", lambda: self.choose_text(TextStyles, "text_style"))
+        self.words.textChanged.connect(self.update_text)
         self.context[self.words] = "Text"
         body.addWidget(self.words)
+        for control in (self.text_preview, self.font_button, self.style_button):
+            self.context[control] = "Text"
+            body.addWidget(control)
         self.stamp = button("Pick stamp  ›", self.stamps)
         self.stamp.setIconSize(QSize(54, 54))
         self.stamp.setMinimumHeight(64)
@@ -319,6 +322,26 @@ class Studio(QWidget):
         self.canvas.started.connect(self.hide_panels)
         self.select("Brush")
         self.refresh()
+
+    def choose_text(self, browser, field):
+        picker = browser(self, self.drawing)
+        if picker.exec():
+            setattr(self.drawing, field, picker.selection)
+            if field == "font":
+                self.window().session_font = picker.selection
+            self.update_text()
+        picker.deleteLater()
+
+    def update_text(self):
+        d = self.drawing
+        d.text = self.words.text()
+        self.font_button.setText(d.font + "  ›")
+        self.style_button.setText(d.text_style + "  ›")
+        self.font_button.setAccessibleName("Choose font, " + d.font)
+        self.style_button.setAccessibleName("Choose text style, " + d.text_style)
+        image = preview(d.text.strip() or "Hello!", d.font, d.text_style,
+                        d.color, max(12, d.size * 3), 194, 72)
+        self.text_preview.setPixmap(QPixmap.fromImage(image))
 
     def choose_style(self, tool, field):
         picker = StylePicker(self, tool, getattr(self.drawing, field))
@@ -368,10 +391,13 @@ class Studio(QWidget):
             control.setVisible(name not in ("Fill", "Color Picker", "Pan"))
         self.options.toggle(True)
         if name == "Text":
+            self.update_text()
             self.words.setFocus()
 
     def resize_tip(self, size):
         self.drawing.size = size
+        if self.drawing.tool == "Text":
+            self.update_text()
         self.update_size_label()
 
     def toggle_random_size(self, enabled):
@@ -391,6 +417,8 @@ class Studio(QWidget):
 
     def swatch(self, color):
         self.drawing.color = color
+        if self.drawing.tool == "Text":
+            self.update_text()
         icon = QPixmap(26, 26)
         icon.fill(color)
         self.color.setIcon(QIcon(icon))
